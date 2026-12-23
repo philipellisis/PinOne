@@ -141,6 +141,16 @@ private:
     bool sendNow(uint32_t timeoutMs);
 };
 
+// The config tool's HID channel. Same as USBHIDVendor, except that the board reset
+// request is acted on as it arrives, on the USB task. Everything else is queued for
+// the output task, so a reset that went the same way couldn't get through when the
+// output task is the part that has stopped answering.
+class ConfigHidChannel : public USBHIDVendor {
+public:
+    using USBHIDVendor::USBHIDVendor;
+    void _onOutput(uint8_t report_id, const uint8_t* buffer, uint16_t len) override;
+};
+
 // Buffered Print wrapper around a USBHIDVendor channel. USBHIDVendor::write()
 // blocks on one full HID report transfer per call with no cross-call
 // buffering, so routing many small Print calls (e.g. one per config field)
@@ -168,7 +178,7 @@ extern MinimalGamepad Gamepad1;
 extern BootKeyboardClass BootKeyboard;
 extern SingleConsumerClass SingleConsumer;
 extern USBCDC ComSerial;  // USB CDC serial port; kept only for bootloader/upload enumeration
-extern USBHIDVendor HidConfig;   // raw HID channel used for config-tool communication
+extern ConfigHidChannel HidConfig;   // raw HID channel used for config-tool communication
 extern HidPrintBuffer ConfigOut; // buffered Print helper for outbound HidConfig messages
 
 // millis() of the last config-channel transfer to the PC; the periodic report refresh stays

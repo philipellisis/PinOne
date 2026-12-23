@@ -1,4 +1,5 @@
 #include "UsbHid.h"
+#include "Enums.h"
 #include "XInput.h"
 #include <string.h>
 
@@ -156,8 +157,25 @@ static const uint8_t _combinedReportDescriptor[] = {
 
 static USBHID HID;
 USBCDC ComSerial;
-USBHIDVendor HidConfig(63, true);
+ConfigHidChannel HidConfig(63, true);
 HidPrintBuffer ConfigOut;
+
+// =====================================================================
+// ConfigHidChannel Implementation
+// =====================================================================
+
+// An admin RESET command (see Communication) with the unused bytes filled in. The text
+// is there because config transfers pass through here as raw bytes, and must not be
+// able to restart the board by chance. Keep in step with the config tool's hidBoard.ts.
+static const uint8_t RESET_REQUEST[9] = {0, 250, RESET, 'R', 'E', 'S', 'E', 'T', '!'};
+
+void ConfigHidChannel::_onOutput(uint8_t report_id, const uint8_t* buffer, uint16_t len) {
+    if (report_id == HID_REPORT_ID_VENDOR && len >= sizeof(RESET_REQUEST) &&
+        memcmp(buffer, RESET_REQUEST, sizeof(RESET_REQUEST)) == 0) {
+        esp_restart();
+    }
+    USBHIDVendor::_onOutput(report_id, buffer, len);
+}
 
 // =====================================================================
 // HidPrintBuffer Implementation
