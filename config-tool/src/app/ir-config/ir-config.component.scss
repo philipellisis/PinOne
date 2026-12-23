@@ -1,0 +1,252 @@
+.ir-config-container {
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+
+  mat-card {
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+    mat-card-header {
+      margin-bottom: 16px;
+
+      mat-card-title {
+        font-size: 24px;
+        font-weight: 500;
+      }
+
+      mat-card-subtitle {
+        color: rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    mat-card-content {
+      .config-section {
+        .info-text {
+          margin-bottom: 24px;
+          color: rgba(0, 0, 0, 0.7);
+          line-height: 1.6;
+        }
+
+        .pin-selector {
+          width: 100%;
+          max-width: 400px;
+          margin-bottom: 16px;
+        }
+
+        .brand-selector {
+          width: 100%;
+          max-width: 400px;
+          margin-bottom: 24px;
+        }
+
+        .brand-details {
+          margin-top: 20px;
+
+          .details-card {
+            background-color: #f5f5f5;
+            padding: 16px;
+
+            h3 {
+              margin-top: 0;
+              margin-bottom: 12px;
+              font-size: 18px;
+              color: #333;
+            }
+
+            p {
+              margin: 8px 0;
+              color: #555;
+
+              strong {
+                color: #333;
+              }
+            }
+
+            .code-info {
+              display: flex;
+              align-items: center;
+              font-family: 'Courier New', monospace;
+
+              .info-icon {
+                margin-left: 8px;
+                font-size: 18px;
+                width: 18px;
+                height: 18px;
+                color: #666;
+                cursor: help;
+              }
+            }
+
+            .converter-result {
+              background-color: #fff;
+              border: 1px solid #ddd;
+              border-radius: 4px;
+              padding: 12px 16px;
+              margin: 12px 0;
+
+              .code-info {
+                font-family: 'Courier New', monospace;
+              }
+
+              button {
+                margin-top: 4px;
+              }
+            }
+          }
+        }
+
+        .conflict-card {
+          background-color: #f8d7da;
+          border-left: 4px solid #dc3545;
+          padding: 16px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 16px;
+
+          mat-icon {
+            color: #dc3545;
+            font-size: 24px;
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+          }
+
+          p {
+            margin: 0;
+            color: #721c24;
+          }
+        }
+
+        .no-brand-message {
+          margin-top: 20px;
+
+          .warning-card {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            mat-icon {
+              color: #ff9800;
+              font-size: 24px;
+              width: 24px;
+              height: 24px;
+            }
+
+            p {
+              margin: 0;
+              color: #856404;
+            }
+          }
+        }
+
+        .connection-status {
+          margin-top: 16px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 12px;
+          border-radius: 4px;
+          background-color: #f5f5f5;
+
+          .status-icon {
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+
+            &.connected {
+              color: #4caf50;
+            }
+
+            &.disconnected {
+              color: #f44336;
+            }
+          }
+
+          span {
+            font-size: 14px;
+            color: #333;
+          }
+        }
+      }
+    }
+
+    mat-card-actions {
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+
+      button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        mat-icon {
+          font-size: 20px;
+          width: 20px;
+          height: 20px;
+        }
+
+        &.test-button {
+          margin-left: auto;
+        }
+      }
+    }
+  }
+
+  .info-card {
+    background-color: #e3f2fd;
+
+    mat-card-header {
+      mat-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #1976d2;
+
+        mat-icon {
+          font-size: 24px;
+          width: 24px;
+          height: 24px;
+        }
+      }
+    }
+
+    mat-card-content {
+      ul {
+        margin: 0;
+        padding-left: 20px;
+
+        li {
+          margin: 8px 0;
+          color: #0d47a1;
+          line-height: 1.6;
+        }
+      }
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 600px) {
+  .ir-config-container {
+    padding: 12px;
+
+    mat-card {
+      mat-card-actions {
+        button {
+          width: 100%;
+
+          &.test-button {
+            margin-left: 0;
+          }
+        }
+      }
+    }
+  }
+}

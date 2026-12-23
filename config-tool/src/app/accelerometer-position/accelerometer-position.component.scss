@@ -1,0 +1,165 @@
+/* Container styling */
+.graph-container {
+    display: flex;
+    align-items: flex-start;
+    //justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 600px;
+    margin: auto;
+}
+
+/* SVG styling */
+svg {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+}
+
+
+
+
+/* Zone outlines */
+.max-zone,
+.tilt-zone,
+.dead-zone {
+    fill: none;
+}
+
+
+
+
+
+/* Labels styling */
+.labels {
+    margin-left: 20px;
+}
+
+.label-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.label-color {
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    margin-right: 5px;
+}
+
+
+
+
+.dead-zone-label {
+    color: lightgray;
+}
+
+:host {
+    .background {
+        fill: #d7e3ff;
+        /* Gradient effect */
+    }
+
+    .tilt-label {
+        color: rgb(168, 168, 78);
+    }
+
+    .max-label {
+        color: red;
+    }
+    .dead-zone-label {
+        color: rgb(69, 69, 69);
+    }
+
+    .max-zone {
+        stroke: red;
+        
+    }
+    
+    .tilt-zone {
+        stroke: rgb(168, 168, 78);
+        
+    }
+    
+    .dead-zone {
+        stroke: rgb(69, 69, 69);
+        
+    }
+
+.crosshair line {
+    stroke: black;
+}
+
+.knee-zone {
+    fill: none;
+    stroke: rgb(46, 139, 87);
+}
+
+.soft-crosshair line {
+    stroke: rgb(46, 139, 87);
+}
+
+.knee-label,
+.soft-label {
+    color: rgb(46, 139, 87);
+}
+
+:host-context(.dark-theme) .knee-zone,
+:host-context(.dark-theme) .soft-crosshair line {
+    stroke: rgb(110, 220, 150);
+}
+
+:host-context(.dark-theme) .knee-label,
+:host-context(.dark-theme) .soft-label {
+    color: rgb(110, 220, 150);
+}
+
+.axis {
+    stroke: black;
+    
+    opacity: 0.2;
+}
+
+:host-context(.dark-theme) .axis {
+    stroke: white;
+    
+    opacity: 0.2;
+}
+
+:host-context(.dark-theme) .crosshair line {
+    stroke: white;
+    
+}
+
+    :host-context(.dark-theme) .background {
+        fill: #390035
+    }
+
+    :host-context(.dark-theme) .tilt-label {
+        color: rgb(255, 255, 92);
+    }
+
+    :host-context(.dark-theme) .max-label {
+        color: rgb(234, 133, 133)
+    }
+    :host-context(.dark-theme) .dead-zone-label {
+        color: lightgray
+    }
+
+    :host-context(.dark-theme) .max-zone {
+        stroke: rgb(234, 133, 133);
+        
+    }
+    
+    :host-context(.dark-theme) .tilt-zone {
+        stroke: rgb(255, 255, 92);
+        
+    }
+    
+    :host-context(.dark-theme) .dead-zone {
+        stroke: lightgray;
+        
+    }
+}

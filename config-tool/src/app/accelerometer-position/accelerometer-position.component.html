@@ -1,0 +1,130 @@
+<div class="graph-container">
+    <svg
+      [attr.viewBox]="(-outerMax) + ' ' + (-outerMax) + ' ' + (2 * outerMax) + ' ' + (2 * outerMax)"
+      preserveAspectRatio="xMidYMid meet"
+    >
+      <!-- Background fill based on theme -->
+      <rect
+        [attr.x]="-outerMax"
+        [attr.y]="-outerMax"
+        [attr.width]="2 * outerMax"
+        [attr.height]="2 * outerMax"
+        class="background"
+      />
+  
+      <!-- Max zone (red square outline) -->
+      <rect
+        [attr.x]="-max"
+        [attr.y]="-maxY"
+        [attr.width]="2 * max"
+        [attr.height]="2 * maxY"
+        class="max-zone"
+        [attr.stroke-width]="lineWidth"
+      />
+  
+      <!-- Tilt zone (yellow square outline) -->
+      <rect
+        [attr.x]="-tilt"
+        [attr.y]="-tiltY"
+        [attr.width]="2 * tilt"
+        [attr.height]="2 * tiltY"
+        class="tilt-zone"
+        [attr.stroke-width]="lineWidth"
+      />
+  
+      <!-- Dead zone (light gray square outline) -->
+      <rect
+        [attr.x]="-deadZone"
+        [attr.y]="-deadZone"
+        [attr.width]="2 * deadZone"
+        [attr.height]="2 * deadZone"
+        class="dead-zone"
+        [attr.stroke-width]="lineWidth"
+      />
+  
+      <!-- X and Y axes -->
+      <line
+        [attr.x1]="-outerMax"
+        y1="0"
+        [attr.x2]="outerMax"
+        y2="0"
+        class="axis"
+        [attr.stroke-width]="lineWidth"
+      />
+      <line
+        x1="0"
+        [attr.y1]="-outerMax"
+        x2="0"
+        [attr.y2]="outerMax"
+        class="axis"
+        [attr.stroke-width]="lineWidth"
+      />
+  
+      <!-- Soft limit knee (dashed square): readings beyond it are compressed -->
+      <rect *ngIf="softLimitEnabled"
+        [attr.x]="-kneeX"
+        [attr.y]="-kneeY"
+        [attr.width]="2 * kneeX"
+        [attr.height]="2 * kneeY"
+        class="knee-zone"
+        [attr.stroke-width]="lineWidth"
+        [attr.stroke-dasharray]="lineWidth * 4 + ' ' + lineWidth * 4"
+      />
+
+      <!-- Accelerometer position (crosshair) -->
+      <g
+      class="crosshair"
+      [attr.transform]="'translate(' + x + ',' + y + ')'"
+    >
+      <line [attr.x1]="-crosshairSize" y1="0" [attr.x2]="crosshairSize" y2="0" [attr.stroke-width]="lineWidth"/>
+      <line x1="0" [attr.y1]="-crosshairSize" x2="0" [attr.y2]="crosshairSize" [attr.stroke-width]="lineWidth" />
+    </g>
+
+    <!-- Position after the soft limit (what the board outputs) -->
+    <g
+      *ngIf="softLimitEnabled"
+      class="crosshair soft-crosshair"
+      [attr.transform]="'translate(' + softX + ',' + softY + ')'"
+    >
+      <line [attr.x1]="-crosshairSize" y1="0" [attr.x2]="crosshairSize" y2="0" [attr.stroke-width]="lineWidth * 2"/>
+      <line x1="0" [attr.y1]="-crosshairSize" x2="0" [attr.y2]="crosshairSize" [attr.stroke-width]="lineWidth * 2" />
+    </g>
+    </svg>
+    <div class="labels">
+      <div class="label-item max-label">
+        <div class="label-color"></div>
+        <span>Max Zone</span>
+      </div>
+      <div class="label-item tilt-label">
+        <div class="label-color"></div>
+        <span>Tilt Zone</span>
+      </div>
+      <div class="label-item dead-zone-label">
+        <div class="label-color"></div>
+        <span>Dead Zone</span>
+      </div>
+      <div class="label-item knee-label" *ngIf="softLimitEnabled">
+        <div class="label-color"></div>
+        <span>Soft Limit Knee</span>
+      </div>
+      <div class="label-item">
+        <div>X Position: </div>
+        <span>{{ x }}</span>
+      </div>
+      <div class="label-item">
+        <div>Y Position: </div>
+        <span>{{ y }}</span>
+      </div>
+      <ng-container *ngIf="softLimitEnabled">
+        <div class="label-item soft-label">
+          <div>X Limited: </div>
+          <span>{{ softX | number:'1.0-0' }}</span>
+        </div>
+        <div class="label-item soft-label">
+          <div>Y Limited: </div>
+          <span>{{ softY | number:'1.0-0' }}</span>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+  

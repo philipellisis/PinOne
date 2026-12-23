@@ -1,0 +1,188 @@
+<div class="ir-config-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>IR Remote Configuration</mat-card-title>
+      <mat-card-subtitle>Configure TV power-on IR signal</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="config-section">
+        <p class="info-text">
+          Select your TV brand and configure the IR output pin for powering on your TV.
+          The device will send this IR signal when triggered.
+        </p>
+
+        <!-- IR Output Pin Selection -->
+        <mat-form-field appearance="fill" class="pin-selector">
+          <mat-label>IR Output</mat-label>
+          <mat-select [(value)]="selectedPin" (selectionChange)="onPinChange()">
+            <mat-option [value]="255">Disabled</mat-option>
+            <mat-option *ngFor="let pin of availablePins" [value]="pin">
+              Output {{ pin + 1 }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix matTooltip="Select the output pin for the IR LED (or Disabled to turn off)">info</mat-icon>
+        </mat-form-field>
+
+        <!-- IR Input Pin Selection -->
+        <mat-form-field appearance="fill" class="pin-selector">
+          <mat-label>IR Button Trigger</mat-label>
+          <mat-select [(value)]="selectedButton" (selectionChange)="onButtonChange()" [disabled]="!config">
+            <mat-option [value]="255">Disabled</mat-option>
+            <mat-option *ngFor="let pin of availableButtons" [value]="pin">
+              Button {{ pin + 1 }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix matTooltip="Select the button input for the IR LED (or Disabled to turn off)">info</mat-icon>
+        </mat-form-field>
+
+        <!-- Warning for IR trigger button conflicting with tilt, plunger launch, or night mode -->
+        <div class="conflict-card" *ngFor="let message of irButtonConflicts">
+          <mat-icon>error</mat-icon>
+          <p>{{ message }}</p>
+        </div>
+
+        <!-- TV Brand Selection -->
+        <mat-form-field appearance="fill" class="brand-selector">
+          <mat-label>TV Brand</mat-label>
+          <mat-select [(value)]="selectedBrand" (selectionChange)="onBrandChange()" [disabled]="!config || selectedPin === 255">
+            <mat-option *ngFor="let brand of availableBrands" [value]="brand">
+              {{ brand }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix matTooltip="Select your TV manufacturer">info</mat-icon>
+        </mat-form-field>
+
+        <!-- PiBeam / IR Receiver Capture Converter -->
+        <div class="manual-config" *ngIf="selectedPin !== 255">
+          <mat-card class="details-card">
+            <h3>Convert Captured Code to Hex</h3>
+            <p class="description-text">
+              If you used an IR receiver (such as PiBeam) to capture your remote and it
+              reported an Address and Data/Command value, enter them below to get the
+              matching hex code for the field below. NEC is the most common protocol for
+              TV remotes; try the "Standard" result first.
+            </p>
+
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>Captured Protocol</mat-label>
+              <mat-select [(value)]="converterProtocol">
+                <mat-option value="nec">NEC</mat-option>
+                <mat-option value="samsung">Samsung</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>Address (Hex)</mat-label>
+              <input matInput [(ngModel)]="converterAddress" placeholder="e.g., 0004">
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>Data / Command (Hex)</mat-label>
+              <input matInput [(ngModel)]="converterData" placeholder="e.g., 08">
+            </mat-form-field>
+
+            <ng-container *ngIf="converterHasValidInput && converterProtocol === 'nec'">
+              <div class="converter-result">
+                <p><strong>Standard (8-bit address)</strong> - most remotes use this, try it first</p>
+                <p class="code-info">addr={{necStandardResult?.addr}} invAddr={{necStandardResult?.invAddr}} cmd={{necStandardResult?.cmd}} invCmd={{necStandardResult?.invCmd}}</p>
+                <p class="code-info">Hex Code: <strong>{{necStandardResult?.hex}}</strong></p>
+                <button mat-stroked-button color="primary" (click)="applyConverterCode('nec', necStandardResult?.hex)" [disabled]="!config">Use This Code</button>
+              </div>
+              <div class="converter-result">
+                <p><strong>Extended (16-bit address)</strong> - try this if the standard code above doesn't work</p>
+                <p class="code-info">addrLow={{necExtendedResult?.addrLow}} addrHigh={{necExtendedResult?.addrHigh}} cmd={{necExtendedResult?.cmd}} invCmd={{necExtendedResult?.invCmd}}</p>
+                <p class="code-info">Hex Code: <strong>{{necExtendedResult?.hex}}</strong></p>
+                <button mat-stroked-button color="primary" (click)="applyConverterCode('nec', necExtendedResult?.hex)" [disabled]="!config">Use This Code</button>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="converterHasValidInput && converterProtocol === 'samsung'">
+              <div class="converter-result">
+                <p class="code-info">addr={{samsungResult?.addr}} cmd={{samsungResult?.cmd}} invCmd={{samsungResult?.invCmd}}</p>
+                <p class="code-info">Hex Code: <strong>{{samsungResult?.hex}}</strong></p>
+                <button mat-stroked-button color="primary" (click)="applyConverterCode('samsung', samsungResult?.hex)" [disabled]="!config">Use This Code</button>
+              </div>
+            </ng-container>
+          </mat-card>
+        </div>
+
+        <!-- Manual IR Code Configuration -->
+        <div class="manual-config" *ngIf="selectedPin !== 255">
+          <mat-card class="details-card">
+            <h3>IR Code Configuration</h3>
+
+            <!-- Protocol Selection -->
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>Protocol</mat-label>
+              <mat-select [(value)]="manualProtocol" (selectionChange)="onManualFieldChange()" [disabled]="!config">
+                <mat-option [value]="0">None</mat-option>
+                <mat-option [value]="1">NEC</mat-option>
+                <mat-option [value]="2">Samsung</mat-option>
+                <mat-option [value]="3">Sony SIRC</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <!-- IR Code (Hex) -->
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>IR Code (Hex)</mat-label>
+              <input matInput
+                     [(ngModel)]="manualCodeHex"
+                     (input)="onManualCodeInput()"
+                     placeholder="e.g., 20DF10EF"
+                     [disabled]="!config">
+              <mat-icon matSuffix matTooltip="Enter the hexadecimal IR code (without 0x prefix)">info</mat-icon>
+            </mat-form-field>
+
+            <!-- Bits (only meaningful for Sony SIRC - NEC and Samsung always send a fixed 32-bit frame and ignore this) -->
+            <mat-form-field appearance="fill" class="config-field">
+              <mat-label>Bits</mat-label>
+              <mat-select [(value)]="manualBits" (selectionChange)="onManualFieldChange()" [disabled]="!config || manualProtocol !== 3">
+                <mat-option [value]="12">12</mat-option>
+                <mat-option [value]="15">15</mat-option>
+                <mat-option [value]="20">20</mat-option>
+                <mat-option [value]="32">32</mat-option>
+              </mat-select>
+              <mat-icon matSuffix matTooltip="Only used by the Sony SIRC protocol, which sends a variable-length code (12, 15, or 20 bits depending on remote). NEC and Samsung always send a fixed 32-bit frame, so this field has no effect for those protocols.">info</mat-icon>
+            </mat-form-field>
+            <p class="description-text" *ngIf="manualProtocol !== 3">
+              This field only applies to Sony SIRC codes and is ignored for NEC/Samsung.
+            </p>
+
+            <p class="description-text" *ngIf="selectedBrandDetails">
+              {{ selectedBrandDetails.description }}
+            </p>
+          </mat-card>
+        </div>
+
+        <!-- No Brand Selected Message -->
+        <div class="no-brand-message" *ngIf="selectedPin === 255">
+          <mat-card class="warning-card">
+            <mat-icon>warning</mat-icon>
+            <p>IR output is disabled. Please select an output pin to enable IR functionality.</p>
+          </mat-card>
+        </div>
+
+      </div>
+    </mat-card-content>
+
+  </mat-card>
+
+  <!-- Additional Information Card -->
+  <mat-card class="info-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>info</mat-icon>
+        Important Information
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <ul>
+        <li>Select an output pin (0-15) and connect your IR LED to that pin</li>
+        <li>Some TV models may use different codes even within the same brand</li>
+        <li>If the default code doesn't work, you may need to capture the actual code from your TV remote</li>
+        <li>Set pin to "Disabled" to turn off IR functionality completely</li>
+      </ul>
+    </mat-card-content>
+  </mat-card>
+</div>

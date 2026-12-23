@@ -1,0 +1,93 @@
+<div class="night-mode-banner" [class.active]="nightModeActive">
+  <mat-icon>{{ nightModeActive ? 'nightlight' : 'wb_sunny' }}</mat-icon>
+  <span>Night Mode: {{ nightModeActive ? 'ON' : 'OFF' }}</span>
+</div>
+
+<mat-card>
+  <div class="control-container">
+    <mat-slider class="slider" min="0" max="125" step="1" thumbLabel (input)="onMasterSliderChange(masterSliderValue)" matTooltip="Use this slider to cycle through all the outputs on the PinOne">
+      <input matSliderThumb [(ngModel)]="masterSliderValue">
+    </mat-slider>
+    <label class="slider-value">{{ masterOutputState }}</label>
+  </div>
+</mat-card>
+
+
+
+<mat-tab-group>
+  <!-- Main Outputs Tab -->
+  <mat-tab label="Main Outputs">
+    <mat-card *ngFor="let output of outputs.slice(0,15); let i = index">
+      <app-output-control [outputNumber]="i + 1" [sliderValue]="output.sliderValue" [toggleState]="output.toggleState"
+        [toySpecialOption]="output.toySpecialOption" [turnOffState]="output.turnOffState"
+        [maxOutputState]="output.maxOutputState" [maxOutputTime]="output.maxOutputTime"
+        (toySpecialOptionChange)="onToySpecialOptionChange(i, $event)"
+        (turnOffStateChange)="onTurnOffStateChange(i, $event)"
+        (maxOutputStateChange)="onMaxOutputStateChange(i, $event)"
+        (maxOutputTimeChange)="onMaxOutputTimeChange(i, $event)"
+        [label]="getOutputName(i)"
+        (labelEdit)="onEditOutputName(i)">
+      </app-output-control>
+    </mat-card>
+  </mat-tab>
+
+  <!-- Button Outputs Tab -->
+  <mat-tab label="Button Outputs">
+    <div class="board-connection-status" [ngClass]="buttonBoardStatus.statusClass" *ngIf="buttonBoardStatus">
+      <mat-icon>{{ buttonBoardStatus.icon }}</mat-icon>
+      <span>{{ buttonBoardStatus.text }}</span>
+    </div>
+    <mat-card *ngFor="let output of outputs.slice(15,31); let i = index">
+      <app-output-control [outputNumber]="i + 16" [sliderValue]="output.sliderValue" [toggleState]="output.toggleState"
+        [toySpecialOption]="output.toySpecialOption" [turnOffState]="output.turnOffState"
+        [maxOutputState]="output.maxOutputState" [maxOutputTime]="output.maxOutputTime"
+        (toySpecialOptionChange)="onToySpecialOptionChange(i + 15, $event)"
+        (turnOffStateChange)="onTurnOffStateChange(i + 15, $event)"
+        (maxOutputStateChange)="onMaxOutputStateChange(i + 15, $event)"
+        (maxOutputTimeChange)="onMaxOutputTimeChange(i + 15, $event)"
+        [label]="getOutputName(i + 15)"
+        (labelEdit)="onEditOutputName(i + 15)">
+      </app-output-control>
+    </mat-card>
+  </mat-tab>
+
+  <!-- Expansion Board #1 Tab -->
+  <mat-tab label="Expansion Board #1">
+    <div class="board-connection-status" [ngClass]="expansionBoard1Status.statusClass" *ngIf="expansionBoard1Status">
+      <mat-icon>{{ expansionBoard1Status.icon }}</mat-icon>
+      <span>{{ expansionBoard1Status.text }}</span>
+    </div>
+    <mat-card *ngFor="let output of outputs.slice(31,47); let i = index">
+      <app-output-control [outputNumber]="i + 32" [sliderValue]="output.sliderValue" [toggleState]="output.toggleState"
+        [toySpecialOption]="output.toySpecialOption" [turnOffState]="output.turnOffState"
+        [maxOutputState]="output.maxOutputState" [maxOutputTime]="output.maxOutputTime"
+        (toySpecialOptionChange)="onToySpecialOptionChange(i + 31, $event)"
+        (turnOffStateChange)="onTurnOffStateChange(i + 31, $event)"
+        (maxOutputStateChange)="onMaxOutputStateChange(i + 31, $event)"
+        (maxOutputTimeChange)="onMaxOutputTimeChange(i + 31, $event)"
+        [label]="getOutputName(i + 31)"
+        (labelEdit)="onEditOutputName(i + 31)">
+      </app-output-control>
+    </mat-card>
+  </mat-tab>
+
+  <!-- Expansion Board #2 Tab -->
+  <mat-tab label="Expansion Board #2">
+    <div class="board-connection-status" [ngClass]="expansionBoard2Status.statusClass" *ngIf="expansionBoard2Status">
+      <mat-icon>{{ expansionBoard2Status.icon }}</mat-icon>
+      <span>{{ expansionBoard2Status.text }}</span>
+    </div>
+    <mat-card *ngFor="let output of outputs.slice(47,63); let i = index">
+      <app-output-control [outputNumber]="i + 48" [sliderValue]="output.sliderValue" [toggleState]="output.toggleState"
+        [toySpecialOption]="output.toySpecialOption" [turnOffState]="output.turnOffState"
+        [maxOutputState]="output.maxOutputState" [maxOutputTime]="output.maxOutputTime"
+        (toySpecialOptionChange)="onToySpecialOptionChange(i + 47, $event)"
+        (turnOffStateChange)="onTurnOffStateChange(i + 47, $event)"
+        (maxOutputStateChange)="onMaxOutputStateChange(i + 47, $event)"
+        (maxOutputTimeChange)="onMaxOutputTimeChange(i + 47, $event)"
+        [label]="getOutputName(i + 47)"
+        (labelEdit)="onEditOutputName(i + 47)">
+      </app-output-control>
+    </mat-card>
+  </mat-tab>
+</mat-tab-group>

@@ -1,0 +1,312 @@
+<div class="controls">
+    <!-- Button Triggers and Outputs -->
+    <mat-card class="button-triggers-outputs">
+        <mat-card-header>
+            <mat-card-title> Button Triggers</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="button-trigger-output-pair" *ngFor="let i of [0,1,2,3]">
+            <mat-form-field appearance="fill">
+                <mat-label>Button Trigger {{ i + 1 }}</mat-label>
+                <mat-select [(ngModel)]="buttonTriggers[i]" (selectionChange)="updateConfig()" matTooltip="This will set which button triggers the output defined to the right">
+                    <mat-option *ngFor="let num of buttonOptions" [value]="num">{{ num }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill">
+                <mat-label>Output {{ i + 1 }}</mat-label>
+                <mat-select [(ngModel)]="buttonTriggerOutputs[i]" (selectionChange)="updateConfig()" matTooltip="Trigger this output when the button to the left is activated">
+                    <mat-option *ngFor="let num of outputOptions" [value]="num">{{ num }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </mat-card-content>
+    </mat-card>
+
+    <!-- Night Mode Section -->
+    <mat-card class="night-mode-section">
+        <mat-card-header>
+            <mat-card-title>Night Mode Options</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+            <mat-form-field appearance="fill">
+                <mat-label>Night Mode Button</mat-label>
+                <mat-select [(ngModel)]="nightModeButton" (selectionChange)="updateConfig()" matTooltip="Set which button will activate night mode">
+                    <mat-option [value]="33">Disabled</mat-option>
+                    <mat-option *ngFor="let num of nightModeButtonOptions" [value]="num">{{ num + 1 }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-radio-group [(ngModel)]="nightModeToggleOption" (change)="updateConfig()" class="radio-group">
+                <mat-radio-button [value]="0" matTooltip="Toggle button will remain activated or deactivated at all times">Night Mode Toggle Button</mat-radio-button>
+                <mat-radio-button [value]="1" matTooltip="Push button will activate night mode with the push of a button and deactivate when the button is pushed again">Night Mode Push Button</mat-radio-button>
+            </mat-radio-group>
+
+            <div class="conflict-warning" *ngFor="let message of nightModeButtonConflicts">
+                <mat-icon>error</mat-icon>
+                <span>{{ message }}</span>
+            </div>
+        </mat-card-content>
+
+    </mat-card>
+
+    <!-- Toggles -->
+    <mat-card>
+        <mat-card-header>
+            <mat-card-title>Other Settings</mat-card-title>
+        </mat-card-header>
+
+
+
+        <mat-card-content class="toggles-section">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="lightShowAttract" (change)="updateConfig()" matTooltip="Use this to enable or disable the light show.">
+                    
+                </mat-slide-toggle>
+                <mat-label>Light Show Attract</mat-label>
+            </div>
+            <mat-form-field appearance="fill">
+                <mat-label>Light Show Start Time</mat-label>
+                <mat-select [(ngModel)]="lightShowStartTime" (selectionChange)="updateConfig()" matTooltip="Set how many seconds to wait before the light show starts">
+                    <mat-option *ngFor="let num of lightShowOptions" [value]="num">{{ num }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+
+        </mat-card-content>
+
+        <!-- Light Show Start Time -->
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="reversePolarity" (change)="updateConfig()" matTooltip="This should be turned on for all PinOne boards. This can be adjusted for other boards using the PinOne firmware">
+                    
+                </mat-slide-toggle>
+                <mat-label>Reverse Button Board Output Polarity</mat-label>
+            </div>
+        </mat-card-content>
+
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="accelerometerEnable" (change)="updateConfig()" matTooltip="Use this to completely disable the accelerometer">
+                    
+                </mat-slide-toggle>
+                <mat-label>Accelerometer Enabled</mat-label>
+            </div>
+        </mat-card-content>
+
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="plungerEnable" (change)="updateConfig()" matTooltip="Use this to completely disable the plunger">
+                    
+                </mat-slide-toggle>
+                <mat-label>Plunger Enabled</mat-label>
+            </div>
+        </mat-card-content>
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="disableUSBSuspend" (change)="updateConfig()" matTooltip="When disabled, the PinOne board will continue to run normally even if the USB device is suspended. Some motherboards do not fully support USB suspend mode and it is better to turn this feature on">
+                    
+                </mat-slide-toggle>
+                <mat-label>Disable USB Suspend</mat-label>
+            </div>
+        </mat-card-content>
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+
+                <mat-slide-toggle [(ngModel)]="legacySerialDofEnabled" (change)="updateConfig()" matTooltip="Keeps a legacy RS232 fallback active for DirectOutput installs that haven't been updated for the new USB HID protocol. Turn this off once your DOF install is updated - it avoids a small amount of extra serial-port polling.">
+
+                </mat-slide-toggle>
+                <mat-label>Legacy RS232 DOF Fallback</mat-label>
+            </div>
+        </mat-card-content>
+        <mat-card-content   style="margin-bottom: 20px;">
+            <div class="toggle-container">
+                
+                <mat-slide-toggle [(ngModel)]="bluetoothEnabled" (change)="updateConfig()" matTooltip="When enabled, the PinOne board will attempt to connect to a Bluetooth device. This is useful for connecting to a phone, tablet, or VR headset. This feature will only work if the bluetooth module is installed on the PinOne board.">
+                    
+                </mat-slide-toggle>
+                <mat-label>Enable Bluetooth</mat-label>
+            </div>
+        </mat-card-content>
+
+        <mat-card-content style="margin-bottom: 20px;">
+            <div class="toggle-container">
+
+                <mat-slide-toggle [(ngModel)]="debugMode" (change)="updateConfig()" matTooltip="When enabled, the PinOne board will send debug messages. This should never be left on for gameplay.">
+
+                </mat-slide-toggle>
+                <mat-label>Enable Debug</mat-label>
+            </div>
+        </mat-card-content>
+
+    </mat-card>
+
+    <!-- Wi-Fi DOF (ArtNet) -->
+    <mat-card class="wifi-card">
+        <mat-card-header>
+            <mat-card-title>Wi-Fi DOF (ArtNet)</mat-card-title>
+            <mat-card-subtitle>
+                Receives DOF output over Wi-Fi as ArtNet, for hosts without USB DOF such as a Meta Quest.
+                Changes take effect when you click "Save Config".
+            </mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content class="wifi-content">
+            <div class="toggle-container">
+                <mat-slide-toggle [(ngModel)]="wifiEnabled" (change)="updateConfig()"
+                    matTooltip="Joins the Wi-Fi network below and drives the outputs from ArtNet. Works alongside USB and Bluetooth.">
+                </mat-slide-toggle>
+                <mat-label>Enable Wi-Fi DOF</mat-label>
+            </div>
+
+            <ng-container *ngIf="wifiEnabled">
+                <div class="wifi-row">
+                    <mat-form-field appearance="fill" class="wifi-field"
+                        matTooltip="The PinOne only supports 2.4 GHz networks">
+                        <mat-label>Network Name (SSID)</mat-label>
+                        <input matInput [(ngModel)]="wifiSsid" (ngModelChange)="onWifiSsidChange()" maxlength="32"
+                               autocomplete="off" spellcheck="false">
+                    </mat-form-field>
+
+                    <mat-form-field appearance="fill" class="wifi-field">
+                        <mat-label>Password</mat-label>
+                        <input matInput [type]="showWifiPassword ? 'text' : 'password'" [(ngModel)]="wifiPasswordInput"
+                               (ngModelChange)="onWifiPasswordChange()" maxlength="64" autocomplete="new-password"
+                               [placeholder]="wifiPasswordPlaceholder">
+                        <button mat-icon-button matSuffix type="button" (click)="showWifiPassword = !showWifiPassword"
+                                [matTooltip]="showWifiPassword ? 'Hide password' : 'Show password'">
+                            <mat-icon>{{ showWifiPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+                        </button>
+                    </mat-form-field>
+                </div>
+
+                <div class="wifi-row">
+                    <mat-form-field appearance="fill" class="wifi-field-small"
+                        matTooltip="Must match the Universe of the ArtNet controller in the DOF Cabinet.xml (0-32767)">
+                        <mat-label>ArtNet Universe</mat-label>
+                        <input matInput type="number" min="0" max="32767" step="1"
+                               [(ngModel)]="artnetUniverse" (change)="onArtnetChange()">
+                    </mat-form-field>
+
+                    <mat-form-field appearance="fill" class="wifi-field-small"
+                        matTooltip="The DMX channel that drives output 1; the following channels drive outputs 2-63 (1-512)">
+                        <mat-label>First DMX Channel</mat-label>
+                        <input matInput type="number" min="1" max="512" step="1"
+                               [(ngModel)]="artnetFirstChannel" (change)="onArtnetChange()">
+                    </mat-form-field>
+                    <div class="wifi-hint">
+                        DMX channels {{ artnetFirstChannel }}-{{ lastDmxChannel }} drive outputs 1-{{ mappedOutputCount }}.
+                    </div>
+                </div>
+
+                <!-- Live status from the board (reflects the saved settings) -->
+                <div class="wifi-status" [ngClass]="'wifi-status--' + wifiStatusLevel">
+                    <mat-icon>{{ wifiStatusIcon }}</mat-icon>
+                    <div>
+                        <div>{{ wifiStatusText }}</div>
+                        <div *ngIf="artnetStatusText" class="wifi-status-detail">{{ artnetStatusText }}</div>
+                    </div>
+                </div>
+
+                <div class="wifi-hint" *ngIf="bluetoothEnabled">
+                    Bluetooth and Wi-Fi share one radio, which can add a little Wi-Fi latency. Test DOF timing
+                    with Bluetooth on before relying on it for solenoids.
+                </div>
+
+                <!-- DOF setup help -->
+                <div class="wifi-dof-setup">
+                    <div class="wifi-dof-title">DOF Cabinet.xml (inside &lt;OutputControllers&gt;)</div>
+                    <pre>{{ cabinetXmlSnippet }}</pre>
+                    <button mat-stroked-button type="button" (click)="copyCabinetXml()">
+                        {{ cabinetXmlCopied ? 'Copied' : 'Copy' }}
+                    </button>
+                    <div class="wifi-hint">
+                        <ng-container *ngIf="wifiStatus?.ip; else noIp">
+                            Sending straight to the PinOne's address is more reliable than broadcasting. Give the PinOne a
+                            fixed address (a DHCP reservation in your router) so this stays correct.
+                        </ng-container>
+                        <ng-template #noIp>
+                            Once the PinOne is connected, its address appears here. Until then the example broadcasts
+                            to every device on the network.
+                        </ng-template>
+                    </div>
+                </div>
+            </ng-container>
+        </mat-card-content>
+    </mat-card>
+
+    <!-- Test Bluetooth Outputs -->
+    <mat-card class="ble-test-card">
+        <mat-card-header>
+            <mat-card-title>Test Bluetooth Outputs</mat-card-title>
+            <mat-card-subtitle>
+                Sends an output command via BLE HID to PinOne outputs<br>
+                The Bluetooth device must be paired and connected to this PC via Bluetooth.
+            </mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content class="ble-test-content">
+
+            <!-- Device scan row -->
+            <div class="ble-device-row">
+                <button mat-stroked-button (click)="scanForBleDevice()" [disabled]="bleTestBusy">
+                    Scan for PinOne Bluetooth
+                </button>
+                <span class="ble-status"
+                      [class.ble-status--found]="bleDeviceStatus === 'found'"
+                      [class.ble-status--missing]="bleDeviceStatus === 'not-found'">
+                    <ng-container [ngSwitch]="bleDeviceStatus">
+                        <ng-container *ngSwitchCase="'found'">&#x25CF; Connected</ng-container>
+                        <ng-container *ngSwitchCase="'not-found'">&#x25CF; Not found</ng-container>
+                        <ng-container *ngSwitchDefault>Not scanned yet</ng-container>
+                    </ng-container>
+                </span>
+            </div>
+
+            <!-- Output selector + value slider -->
+            <div class="ble-controls-row">
+                <mat-form-field appearance="fill" class="ble-output-field">
+                    <mat-label>Output Number (0–62)</mat-label>
+                    <mat-select [(ngModel)]="bleTestOutputId">
+                        <mat-option *ngFor="let id of outputIdOptions" [value]="id">{{ id }}</mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <div class="ble-slider-group">
+                    <mat-label>Value: <strong>{{ bleTestValue }}</strong></mat-label>
+                    <mat-slider min="0" max="255" step="1" class="ble-slider">
+                        <input matSliderThumb [(ngModel)]="bleTestValue">
+                    </mat-slider>
+                </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="ble-actions-row">
+                <button mat-raised-button color="primary"
+                        (click)="sendBleOutput()"
+                        [disabled]="bleTestBusy || bleDeviceStatus !== 'found'"
+                        matTooltip="Send the selected value to the output via Bluetooth">
+                    Fire Output
+                </button>
+                <button mat-stroked-button
+                        (click)="releaseBleOutput()"
+                        [disabled]="bleTestBusy || bleDeviceStatus !== 'found'"
+                        matTooltip="Set the output back to 0 (off)">
+                    Release (0)
+                </button>
+            </div>
+
+            <!-- Result feedback -->
+            <div *ngIf="bleTestResult" class="ble-result"
+                 [class.ble-result--ok]="bleTestResult.startsWith('✓')"
+                 [class.ble-result--err]="bleTestResult.startsWith('✗')">
+                {{ bleTestResult }}
+            </div>
+
+        </mat-card-content>
+    </mat-card>
+
+</div>

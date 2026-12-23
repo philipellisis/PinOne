@@ -1,0 +1,10 @@
+canvas {
+    width: 100%; /* Responsive width, adjust based on parent container */
+    height: auto; /* Maintain aspect ratio */
+    max-width: 600px; /* Optional: Set a max-width to prevent scaling too large */
+    border: 1px solid #d3d3d3;
+    display: block;
+    margin: 0 auto;
+    cursor: pointer;
+  }
+  

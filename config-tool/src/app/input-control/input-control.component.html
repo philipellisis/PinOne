@@ -1,0 +1,57 @@
+<div class="button-component">
+    <div class="button-label-container">
+      <span>{{ buttonLabel }}</span>
+      <button mat-icon-button class="edit-icon" (click)="onEditLabel()" matTooltip="Edit input name">
+        <mat-icon>edit</mat-icon>
+      </button>
+    </div>
+    <!-- Circle indicating button press status -->
+    <div class="circle" [class.pressed]="buttonEnabled" matTooltip="This icon will light up if a button press is detected">
+      {{ buttonNumber }}
+    </div>
+  
+    <!-- Label showing button number -->
+    <!-- <span class="button-label">Button {{ buttonNumber }}</span>
+   -->
+  
+    <!-- Dropdown for keyboard mapping using Angular Material -->
+    <mat-form-field appearance="fill" matTooltip="Select the keyboard key to push when pushing this button">
+      <mat-label>Keyboard Mapping</mat-label>
+      <mat-select
+        [value]="keyboardMapping"
+        (selectionChange)="onKeyboardMappingChange($event)"
+      >
+        <mat-option
+          *ngFor="let mapping of keyMappings"
+          [value]="mapping.code"
+        >
+          {{ mapping.name }}
+        </mat-option>
+      </mat-select>
+
+    </mat-form-field>
+
+    <!-- Dropdown for button remap using Angular Material -->
+    <mat-form-field appearance="fill" matTooltip="Select the button you would like to activate this input">
+      <mat-label>Button Mapping</mat-label>
+      <mat-select
+        [value]="remapButton"
+        (selectionChange)="onRemapButtonChange($event)"
+      >
+        <mat-option
+          *ngFor="let buttonIndex of remapButtons"
+          [value]="buttonIndex"
+        >
+          {{ buttonIndex }}
+        </mat-option>
+      </mat-select>
+
+    </mat-form-field>
+
+
+    <mat-label>Debounce</mat-label>
+    <mat-slide-toggle [(ngModel)]="debounce" (change)="onDebounceChange($event.checked)" matTooltip="Turn this on if you want debounce enabled for this button input. You might not want debounce turned on for flippers if you want the absolute fastest response time possible.">
+    </mat-slide-toggle>
+        
+  </div>
+  

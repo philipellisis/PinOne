@@ -1,0 +1,376 @@
+<div class="board-connection-status" [ngClass]="mpuConnectionStatus.statusClass" *ngIf="mpuConnectionStatus">
+  <mat-icon>{{ mpuConnectionStatus.icon }}</mat-icon>
+  <span>Accelerometer: {{ mpuConnectionStatus.text }}</span>
+</div>
+
+<div *ngIf="config && !config.accelerometer">
+  <h3>
+    Accelerometer disabled, enable in settings
+  </h3>
+</div>
+
+<mat-card *ngIf="config && config.accelerometer">
+  <!-- Accelerometer Position Component -->
+  <app-accelerometer-position class="accelerometer-position" [max]="accelerometerMaxPosition"
+    [maxY]="accelerometerMaxYPosition" [deadZone]="accelerometerDeadPosition" [tilt]="accelerometerTiltPosition"
+    [tiltY]="accelerometerTiltYPosition" [x]="currentAccelerometerPosition"
+    [y]="currentAccelerometerYPosition" [softLimitEnabled]="softLimitEnabled"
+    [softLimitKnee]="softLimitKnee"></app-accelerometer-position>
+
+  <!-- Controls Container -->
+  <div class="controls">
+
+    <!-- Sliders Section -->
+    <div class="sliders">
+
+      <!-- Max X Slider -->
+      <div class="slider-container"
+        matTooltip="Max will adjust sensitivity. Higher max value = less sensitive accelerometer">
+        <div class="slider-label">
+          <mat-label>Max X:</mat-label>
+          <label class="slider-value">{{ accelerometerMaxPosition }}</label>
+        </div>
+        <mat-slider min="0" max="32000" step="1" thumbLabel tickInterval="100">
+          <input matSliderThumb [(ngModel)]="accelerometerMaxPosition" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Max Y Slider -->
+      <div class="slider-container"
+        matTooltip="Max will adjust sensitivity. Higher max value = less sensitive accelerometer">
+        <div class="slider-label">
+          <mat-label>Max Y:</mat-label>
+          <label class="slider-value">{{ accelerometerMaxYPosition }}</label>
+        </div>
+        <mat-slider min="0" max="32000" step="1" thumbLabel tickInterval="100">
+          <input matSliderThumb [(ngModel)]="accelerometerMaxYPosition" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Record Max Button -->
+      <div class="record-container" matTooltip="Move the device to its maximum position while recording to auto-set Max X and Max Y">
+        <button mat-raised-button [color]="isRecordingMax ? 'warn' : 'primary'"
+          [class.recording]="isRecordingMax" (click)="toggleRecordMax()">
+          <mat-icon>{{ isRecordingMax ? 'stop' : 'fiber_manual_record' }}</mat-icon>
+          {{ isRecordingMax ? 'Stop Recording Max' : 'Record Max' }}
+        </button>
+        <span *ngIf="isRecordingMax" class="recording-hint">Move device to full extent...</span>
+      </div>
+
+      <!-- Tilt X Axis Slider -->
+      <div class="slider-container" matTooltip="When this value is reached, the tilt button will be activated">
+        <div class="slider-label">
+          <mat-label>Tilt X Axis:</mat-label>
+          <label class="slider-value">{{ accelerometerTiltPosition }}</label>
+        </div>
+        <mat-slider min="0" max="32000" step="1" thumbLabel tickInterval="100">
+          <input matSliderThumb [(ngModel)]="accelerometerTiltPosition" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Tilt Y Axis Slider -->
+      <div class="slider-container" matTooltip="When this value is reached, the tilt button will be activated">
+        <div class="slider-label">
+          <mat-label>Tilt Y Axis:</mat-label>
+          <label class="slider-value">{{ accelerometerTiltYPosition }}</label>
+        </div>
+        <mat-slider min="0" max="32000" step="1" thumbLabel tickInterval="100">
+          <input matSliderThumb [(ngModel)]="accelerometerTiltYPosition" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Record Tilt Button -->
+      <div class="record-container" matTooltip="Tilt the device to the desired threshold while recording to auto-set Tilt X and Tilt Y">
+        <button mat-raised-button [color]="isRecordingTilt ? 'warn' : 'primary'"
+          [class.recording]="isRecordingTilt" (click)="toggleRecordTilt()">
+          <mat-icon>{{ isRecordingTilt ? 'stop' : 'fiber_manual_record' }}</mat-icon>
+          {{ isRecordingTilt ? 'Stop Recording Tilt' : 'Record Tilt' }}
+        </button>
+        <span *ngIf="isRecordingTilt" class="recording-hint">Tilt to desired threshold...</span>
+      </div>
+
+      <!-- Dead Zone Slider -->
+      <div class="slider-container" matTooltip="Any movement inside this box will be ignored">
+        <div class="slider-label">
+          <mat-label>Dead Zone:</mat-label>
+          <label class="slider-value">{{ accelerometerDeadPosition }}</label>
+        </div>
+        <mat-slider min="0" max="32000" step="1" thumbLabel tickInterval="100">
+          <input matSliderThumb [(ngModel)]="accelerometerDeadPosition" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Record Dead Zone Button -->
+      <div class="record-container" matTooltip="Keep the device still while recording to auto-set the Dead Zone to ignore natural drift">
+        <button mat-raised-button [color]="isRecordingDeadZone ? 'warn' : 'primary'"
+          [class.recording]="isRecordingDeadZone" (click)="toggleRecordDeadZone()">
+          <mat-icon>{{ isRecordingDeadZone ? 'stop' : 'fiber_manual_record' }}</mat-icon>
+          {{ isRecordingDeadZone ? 'Stop Recording Dead Zone' : 'Record Dead Zone' }}
+        </button>
+        <span *ngIf="isRecordingDeadZone" class="recording-hint">Hold device still to capture drift...</span>
+      </div>
+
+    </div>
+
+    <!-- Orientation Calibration Section -->
+    <div class="orientation-calibration">
+
+      <!-- Live view of how the PinOne board is oriented in the cabinet -->
+      <div class="board-stage"
+        matTooltip="The board is shown as it sits in the cabinet, as seen from above. The blue line is the X axis and the orange line is the Y/Z axis.">
+        <span class="direction-label back">Back</span>
+        <span class="direction-label front">Front</span>
+        <span class="direction-label left">Left</span>
+        <span class="direction-label right">Right</span>
+
+        <img class="board-image" src="assets/NewMiniMachineBoard.webp" alt="PinOne board orientation"
+          [style.transform]="'rotate(' + boardImageRotation + 'deg)'" />
+
+        <svg class="axis-overlay" viewBox="-100 -100 200 200" aria-hidden="true">
+          <defs>
+            <marker id="axis-arrow-x" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 z" class="axis-x-fill" />
+            </marker>
+            <marker id="axis-arrow-y" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 z" class="axis-y-fill" />
+            </marker>
+          </defs>
+          <g [attr.transform]="'rotate(' + orientationDegrees + ')'">
+            <line x1="0" y1="0" x2="62" y2="0" class="axis-x-line" marker-end="url(#axis-arrow-x)" />
+            <text x="68" y="4" class="axis-x-text">X</text>
+          </g>
+          <g [attr.transform]="'rotate(' + yzAxisDegrees + ')'">
+            <line x1="0" y1="0" x2="0" y2="-62" class="axis-y-line" marker-end="url(#axis-arrow-y)" />
+            <text x="0" y="-70" text-anchor="middle" class="axis-y-text">Y/Z</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="orientation-controls">
+
+        <!-- PinOne Orientation Slider -->
+        <div class="slider-container"
+          matTooltip="Rotate this until the board on the left matches how it is mounted in the cabinet. Adjusts the X axis (and the Y/Z axis, which follows it) in 5 degree steps.">
+          <div class="slider-label">
+            <mat-label>PinOne Orientation:</mat-label>
+            <label class="slider-value">{{ orientationDegrees }}°</label>
+          </div>
+          <mat-slider min="0" max="355" step="5" thumbLabel tickInterval="18">
+            <input matSliderThumb [(ngModel)]="orientationDegrees" (ngModelChange)="updateOrientation()" />
+          </mat-slider>
+          <div class="quick-picks">
+            <button mat-stroked-button *ngFor="let pick of orientationQuickPicks"
+              [class.selected]="orientationDegrees === pick.degrees"
+              (click)="setOrientationDegrees(pick.degrees)">{{ pick.label }}</button>
+          </div>
+        </div>
+
+        <!-- Y/Z Axis Offset Slider -->
+        <div class="slider-container"
+          matTooltip="Fine tune the Y axis (or Z axis when mounted on side) separately from X. This is added to the PinOne Orientation. Leave at 0 unless the Y/Z movement is off by a few degrees compared to X.">
+          <div class="slider-label">
+            <mat-label>Y/Z Axis Offset:</mat-label>
+            <label class="slider-value">{{ axisOffsetDegrees }}°</label>
+          </div>
+          <mat-slider min="-180" max="175" step="5" thumbLabel tickInterval="18">
+            <input matSliderThumb [(ngModel)]="axisOffsetDegrees" (ngModelChange)="updateOrientation()" />
+          </mat-slider>
+          <div class="quick-picks">
+            <button mat-stroked-button (click)="axisOffsetDegrees = 0; updateOrientation()"
+              [disabled]="axisOffsetDegrees === 0">Reset Offset</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Dropdowns Section -->
+    <div class="dropdowns">
+
+      <!-- Choose Sensitivity Dropdown -->
+      <mat-form-field appearance="fill"
+        matTooltip="This is the measurement range of the accelerometer chip. A smaller G range gives finer resolution for small nudges, while a larger range can measure harder impacts before clipping. Use the Max sliders to fine tune how sensitive the nudge feels.">
+        <mat-label>Choose Sensitivity</mat-label>
+        <mat-select [(value)]="accelerometerSensitivity" (selectionChange)="updateConfig()">
+          <mat-option [value]="0">16G (Least Sensitive)</mat-option>
+          <mat-option [value]="1">8G</mat-option>
+          <mat-option [value]="2">4G</mat-option>
+          <mat-option [value]="3">2G (Most Sensitive)</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Tilt Suppression Dropdown -->
+      <mat-form-field appearance="fill"
+        matTooltip="This is how long tilt will be ignored after the first instance to prevent the tilt button getting sent multiple times. It is recommended to keep this value higher than 200 to prevent multiple button presses from happening during a tilt event.">
+        <mat-label>Tilt Suppression</mat-label>
+        <mat-select [(value)]="tiltSuppression" (selectionChange)="updateConfig()">
+          <mat-option *ngFor="let num of tiltSuppressionOptions" [value]="num">{{ num }}ms</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Tilt Button Up -->
+      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting up">
+        <mat-label>Tilt Button Up</mat-label>
+        <mat-select [(value)]="tiltButtonUp" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
+          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Tilt Button Down -->
+      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting down">
+        <mat-label>Tilt Button Down</mat-label>
+        <mat-select [(value)]="tiltButtonDown" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
+          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Tilt Button Left -->
+      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting left">
+        <mat-label>Tilt Button Left</mat-label>
+        <mat-select [(value)]="tiltButtonLeft" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
+          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Tilt Button Right -->
+      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting right">
+        <mat-label>Tilt Button Right</mat-label>
+        <mat-select [(value)]="tiltButtonRight" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
+          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+    </div>
+
+    <!-- Checkboxes Section -->
+    <div class="checkboxes">
+      <div class="checkbox-container"
+        matTooltip="Select this checkbox if the pins on the PinOne are facing upward in the machine">
+        <mat-label>Pins Facing Up</mat-label>
+        <mat-slide-toggle [(ngModel)]="pinsFacingUp" (change)="updateOrientation()">
+        </mat-slide-toggle>
+      </div>
+
+      <div class="checkbox-container"
+        matTooltip="Select this option if the PinOne board is mounted vertically in the cabinet to use the Z axis for movement">
+        <mat-label>Mounted on Side</mat-label>
+        <mat-slide-toggle [(ngModel)]="mountedOnSide" (change)="updateOrientation()">
+        </mat-slide-toggle>
+      </div>
+
+      <div class="checkbox-container"
+        matTooltip="Enable or disable the tilt button functionality">
+        <mat-label>Tilt Enabled</mat-label>
+        <mat-slide-toggle [(ngModel)]="tiltButtonEnabled" (change)="updateConfig()">
+        </mat-slide-toggle>
+      </div>
+    </div>
+
+    <!-- Velocity Output Section -->
+    <div class="sliders">
+      <div class="checkbox-container"
+        matTooltip="Compresses large accelerations so a hard hit can't send the ball flying. Readings below the knee are unchanged; above it they are squeezed toward the Max value, so it takes increasingly hard hits to go further. Applies to the X/Y axes only; the velocity output uses the unlimited acceleration.">
+        <mat-label>Enable Soft Limit</mat-label>
+        <mat-slide-toggle [(ngModel)]="softLimitEnabled" (change)="updateConfig()">
+        </mat-slide-toggle>
+      </div>
+
+      <div class="slider-container" matTooltip="Where the soft limit starts, as a percentage of the Max value. Lower values compress earlier and more strongly; higher values leave more of the range linear.">
+        <div class="slider-label">
+          <mat-label>Soft Limit Knee:</mat-label>
+          <label class="slider-value">{{ softLimitKnee }}%</label>
+        </div>
+        <mat-slider min="10" max="95" step="1" thumbLabel tickInterval="5" [disabled]="!softLimitEnabled">
+          <input matSliderThumb [(ngModel)]="softLimitKnee" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <div class="checkbox-container"
+        matTooltip="When enabled, the board reports integrated velocity (in addition to the normal raw acceleration on X/Y) on the Rx/Ry gamepad axes. Only enable this if your simulator supports velocity-based nudge input (e.g. Visual Pinball's 'Analog Nudge Input is Velocity' option) and is configured to read Rx/Ry for it.">
+        <mat-label>Enable Velocity Output (Rx/Ry)</mat-label>
+        <mat-slide-toggle [(ngModel)]="velocityEnabled" (change)="updateConfig()">
+        </mat-slide-toggle>
+      </div>
+
+      <div class="slider-container" matTooltip="How long it takes the reported velocity to decay to half its value in the absence of new motion. Lower values recenter faster but may clip large slow nudges; higher values feel smoother but drift more.">
+        <div class="slider-label">
+          <mat-label>Velocity Decay Time:</mat-label>
+          <label class="slider-value">{{ velocityDecayTime }} ms</label>
+        </div>
+        <mat-slider min="10" max="500" step="10" thumbLabel tickInterval="50" [disabled]="!velocityEnabled">
+          <input matSliderThumb [(ngModel)]="velocityDecayTime" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <div class="slider-container" matTooltip="Axis units per mm/s of cabinet velocity. This sets the units, not the nudge strength: enter the VPX values shown below (X/Y-Gain in VPX 10.8.0, Unit scale in 10.8.1+), then adjust nudge strength in VPX. Raising this makes the output clip sooner, so every firm nudge feels the same. 160 matches VPX's 'Pinscape nudge velocity' preset.">
+        <div class="slider-label">
+          <mat-label>Velocity Scale:</mat-label>
+          <label class="slider-value">{{ velocityScale }}</label>
+        </div>
+        <mat-slider min="1" max="1000" step="1" thumbLabel tickInterval="50" [disabled]="!velocityEnabled">
+          <input matSliderThumb [(ngModel)]="velocityScale" (ngModelChange)="updateConfig()" />
+        </mat-slider>
+      </div>
+
+      <!-- Live velocity output: one bar per axis, growing from the centre -->
+      <div class="velocity-meters" *ngIf="velocityEnabled"
+        matTooltip="Live preview of the Rx/Ry output using the Decay Time and Scale shown above, so changes appear immediately without saving. The bars grow when the cabinet is nudged and shrink back toward the centre as the velocity decays. This is calculated here from the live acceleration, so it is close to, but not exactly, what the board sends.">
+        <div class="velocity-meter">
+          <div class="velocity-meter-label">
+            <mat-label>Rx (X velocity)</mat-label>
+            <label class="slider-value">{{ velocityXOutput }}</label>
+          </div>
+          <div class="velocity-track">
+            <div class="velocity-centre-line"></div>
+            <div class="velocity-bar" [class.negative]="velocityXOutput < 0"
+              [style.left.%]="velocityBarLeft(velocityXOutput)"
+              [style.width.%]="velocityBarWidth(velocityXOutput)"></div>
+          </div>
+        </div>
+
+        <div class="velocity-meter">
+          <div class="velocity-meter-label">
+            <mat-label>Ry (Y velocity)</mat-label>
+            <label class="slider-value">{{ velocityYOutput }}</label>
+          </div>
+          <div class="velocity-track">
+            <div class="velocity-centre-line"></div>
+            <div class="velocity-bar" [class.negative]="velocityYOutput < 0"
+              [style.left.%]="velocityBarLeft(velocityYOutput)"
+              [style.width.%]="velocityBarWidth(velocityYOutput)"></div>
+          </div>
+        </div>
+
+        <div class="velocity-hint">
+          Preview calculated from the live acceleration using the Decay Time and Scale above.
+        </div>
+        <div class="velocity-hint">
+          VPX 10.8.0 X-Gain / Y-Gain: <strong>{{ vpx1080GainPercent }}%</strong> (X-Max / Y-Max 100) &middot;
+          VPX 10.8.1+ velocity sensor Unit scale: <strong>{{ vpxVelocityUnitScale }}</strong> &middot;
+          output clips at {{ velocityClipMmPerSec }} mm/s
+          <span *ngIf="velocityClipMmPerSec < 100"> (too low: firm nudges will clip)</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mounted on Side can only be previewed once the board has it saved -->
+  <div *ngIf="previewWaitingForSave" class="tilt-warning">
+    <mat-icon>info</mat-icon>
+    <span>"Mounted on Side" takes effect on the board when saved, so the live position above is still using the saved setting. All other orientation changes are shown live.</span>
+  </div>
+
+  <!-- Warning Message for Incomplete Tilt Configuration -->
+  <div *ngIf="isTiltConfigurationIncomplete" class="tilt-warning">
+    <mat-icon>warning</mat-icon>
+    <span>Warning: All four tilt direction buttons (Up, Down, Left, Right) must be populated when tilt is enabled.</span>
+  </div>
+
+  <!-- Warning Message for Tilt Buttons Conflicting with Other Features -->
+  <div *ngFor="let message of tiltButtonConflicts" class="tilt-warning conflict-warning">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+
+</mat-card>

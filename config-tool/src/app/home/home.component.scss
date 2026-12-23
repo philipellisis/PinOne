@@ -1,0 +1,121 @@
+.card-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .action-card {
+    margin: 10px;
+    flex: 1 1 calc(30% - 20px);
+    min-width: 200px;
+    max-width: 300px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  
+  .action-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.2);
+  }
+  
+  .card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  
+  .card-icon {
+
+    margin-bottom: 10px;
+  }
+  
+  .card-text {
+    font-size: 16px;
+  }
+
+  .actions-section {
+    margin-bottom: 20px;
+  }
+
+  .actions-header {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 20px;
+    color: rgba(0, 0, 0, 0.87);
+  }
+
+  .presets-section {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  .presets-header {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 20px;
+    color: rgba(0, 0, 0, 0.87);
+  }
+
+  .presets-container {
+  }
+
+  .preset-card {
+    @extend .action-card;
+    background: linear-gradient(135deg, rgba(63, 81, 181, 0.05) 0%, rgba(103, 58, 183, 0.05) 100%);
+
+    &:hover {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.1) 0%, rgba(103, 58, 183, 0.1) 100%);
+    }
+  }
+
+  .preset-icon {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: #3f51b5;
+  }
+
+  .preset-name {
+    font-weight: 500;
+    margin-bottom: 5px;
+  }
+
+  .card-description {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+    line-height: 1.4;
+    margin-top: 5px;
+  }
+
+  // Dark mode support
+  :host-context(.dark-theme) .actions-header {
+    color: rgba(255, 255, 255, 0.87);
+  }
+
+  :host-context(.dark-theme) .presets-section {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  :host-context(.dark-theme) .presets-header {
+    color: rgba(255, 255, 255, 0.87);
+  }
+
+  :host-context(.dark-theme) .preset-card {
+    background: linear-gradient(135deg, rgba(63, 81, 181, 0.15) 0%, rgba(103, 58, 183, 0.15) 100%);
+
+    &:hover {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.25) 0%, rgba(103, 58, 183, 0.25) 100%);
+    }
+  }
+
+  :host-context(.dark-theme) .preset-icon {
+    color: #7986cb;
+  }
+
+  :host-context(.dark-theme) .card-description {
+    color: rgba(255, 255, 255, 0.6);
+  }

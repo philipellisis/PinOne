@@ -1,0 +1,27 @@
+<div class="debug-window" *ngIf="isVisible">
+  <mat-card class="debug-card">
+    <mat-card-header>
+      <mat-card-title>Debug Messages</mat-card-title>
+      <div class="header-actions">
+        <button mat-icon-button (click)="clearMessages()" title="Clear Messages">
+          <mat-icon>clear_all</mat-icon>
+        </button>
+        <button mat-icon-button (click)="closeDebugWindow()" title="Close">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    </mat-card-header>
+    
+    <mat-card-content>
+      <div class="messages-container">
+        <div *ngIf="messages.length === 0" class="no-messages">
+          No debug messages received yet.
+        </div>
+        <div *ngFor="let message of messages" class="message-item">
+          <span class="timestamp">{{ formatTimestamp(message.timestamp) }}</span>
+          <span class="message-text">{{ message.message }}</span>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

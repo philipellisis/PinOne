@@ -1,0 +1,129 @@
+# Workflow for building macOS Intel (x64) version
+name: 'MacOS Intel Build'
+
+# Controls when the action will run.
+on:
+  # Triggers the workflow on push or pull request events but only for the main branch
+  push:
+    branches:
+      - main
+    paths:
+      - 'config-tool/**'
+      - '.github/workflows/macos-intel.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'config-tool/**'
+      - '.github/workflows/macos-intel.yml'
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: config-tool
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        node-version: [20]
+
+    # Use macos-15-intel for Intel-based (x64) builds
+    runs-on: macos-15-intel
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Cache node modules
+      uses: actions/cache@v4
+      env:
+        cache-name: cache-node-modules
+      with:
+        # npm cache files are stored in `~/.npm` on Linux/macOS
+        path: ~/.npm
+        key: ${{ runner.os }}-intel-build-${{ env.cache-name }}-${{ hashFiles('config-tool/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-intel-build-${{ env.cache-name }}-
+          ${{ runner.os }}-intel-build-
+          ${{ runner.os }}-
+
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Install Dependencies
+      run: npm i && npm i -D cli-truncate iconv-corefoundation
+
+    - name: Check lint
+      run: npm run lint
+
+    # Imports the Developer ID Application cert into a dedicated keychain and
+    # adds it to the search list. Fails loudly if the secrets are missing or
+    # the .p12 / password is wrong.
+    - name: Import signing certificate
+      id: codesign
+      uses: apple-actions/import-codesign-certs@v3
+      with:
+        p12-file-base64: ${{ secrets.MAC_CSC_LINK }}
+        p12-password: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+
+    - name: Verify signing identity
+      run: |
+        security find-identity -v -p codesigning
+        security find-identity -v -p codesigning | grep -q "Developer ID Application" \
+          || { echo "::error::No 'Developer ID Application' identity found - check MAC_CSC_LINK / MAC_CSC_KEY_PASSWORD repo secrets"; exit 1; }
+
+    - name: Build the app
+      run: |
+        set -o pipefail
+        npm run electron:build 2>&1 | tee build.log
+      env:
+        # electron-builder does its own keychain import from CSC_LINK; CSC_KEYCHAIN
+        # points auto-discovery at the keychain the import step created.
+        CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+        CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+        CSC_KEYCHAIN: ${{ steps.codesign.outputs.keychain-path }}
+        CSC_IDENTITY_AUTO_DISCOVERY: 'true'
+        # electron-builder skips signing on PR builds unless this is set. Safe
+        # for same-repo PRs (secrets are already trusted); stays false for
+        # forks, which have no secret access anyway.
+        CSC_FOR_PULL_REQUEST: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        # Notarization: consumed by electron-builder (mac.notarize) and by
+        # scripts/staple-dmg.js for the .dmg wrapper.
+        APPLE_ID: ${{ secrets.APPLE_ID }}
+        APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+    - name: Signing summary
+      if: always()
+      run: grep -iE 'sign|identity|notariz|hardened|codesign|skipp|CSC_' build.log || echo "(no signing-related lines found in build.log)"
+
+    - name: Inspect built app signature
+      if: always()
+      run: |
+        APP=$(find release -maxdepth 2 -name '*.app' | head -1)
+        echo "app = $APP"
+        codesign --verify --deep --strict --verbose=2 "$APP"
+        codesign -dvv "$APP" 2>&1 | grep -E 'Authority=|TeamIdentifier=|flags='
+
+    - name: Verify notarization
+      run: |
+        set -e
+        for dmg in release/*.dmg; do
+          echo "Validating $dmg"
+          # stapler validate calls Apple's CloudKit; retry transient network drops (-1005)
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if xcrun stapler validate "$dmg"; then ok=1; break; fi
+            echo "validate attempt $attempt failed, retrying in 15s"
+            sleep 15
+          done
+          [ "$ok" = 1 ] || exit 1
+        done

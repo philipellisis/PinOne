@@ -1,0 +1,65 @@
+.button-component {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .button-label-container {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+  }
+
+  .edit-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+    }
+  }
+  
+  .circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: lightgray;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: black;
+    font-weight: bold;
+    margin-left: 5px;
+  }
+  
+  .circle.pressed {
+    background-color: red;
+  }
+  
+  .button-label {
+    font-weight: bold;
+  }
+  
+  mat-form-field {
+    min-width: 200px;
+    margin-top: 10px;
+  }
+  
+  mat-checkbox {
+    margin: 0;
+  }
+
+  .mat-mdc-form-field-subscript-wrapper {
+    height: 0px;
+  }
+  

@@ -1,0 +1,82 @@
+<mat-card-content class="output-control">
+  <!-- Top label displaying "Output N" -->
+  <div class="label-toggle-container">
+    <!-- Top label displaying "Output N" -->
+    <label class="output-label">
+      Output {{ outputNumber }} - {{label}}
+      <button mat-icon-button class="edit-icon" (click)="onEditLabel()" matTooltip="Edit output name">
+        <mat-icon>edit</mat-icon>
+      </button>
+    </label>
+
+    <!-- Button toggle group aligned to the right -->
+    <mat-button-toggle-group name="buttonType" [value]="outputType" (change)="onToySpecialOptionChange($event)"
+      aria-label="Button Type">
+      <mat-button-toggle [value]="0" matTooltip="Normal outputs just turn on and off as DOF tells them to">Normal</mat-button-toggle >
+      <mat-button-toggle [value]="1" matTooltip="These outputs will turn off when night mode is enabled">Noisy</mat-button-toggle >
+      <mat-button-toggle [value]="2" matTooltip="These outputs will run with the light show and also turn the LEDs from dimmed to full brightness whenever a button is pressed">Light Show Medium</mat-button-toggle>
+      <mat-button-toggle [value]="3" matTooltip="These outputs will run with the light show and always stay at full brightness">Light Show High</mat-button-toggle>
+      <mat-button-toggle [value]="4" matTooltip="Use this feature for solenoids that are shared among multiple events. If one solenoid is already activated, it will use another one from the shared bank">Shared</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  <div class="control-container">
+    <label class="slider-label">PWM Enabled</label>
+    <mat-slide-toggle [checked]="isPwmEnabled" (change)="onPwmEnabledChange($event.checked)" matTooltip="Turn on to allow this output to be dimmed with the sliders below. Turn off to use this output as an on/off switch only.">
+    </mat-slide-toggle>
+  </div>
+  <!-- Slider and toggle container -->
+  <div class="control-container">
+    <label class="slider-label">Current Value</label>
+    <!-- Slider ranging from 0 to 255 -->
+    <mat-slider  discrete class="slider" min="0" max="255" [step]="outputSliderDisabled ? 255 : 1" (input)="onSliderChange(_sliderValue)"  matTooltip="This slider will set the current PWM output value. Outputs 5-15 are not PWM capable and can only be set on/off">
+      <input matSliderThumb [(ngModel)]="_sliderValue">
+    </mat-slider>
+
+    <!-- Toggle and slider value display -->
+
+    <!-- Slider value label above the toggle -->
+    <label class="slider-value">{{ _sliderValue }}</label>
+    <!-- On/Off toggle -->
+    <mat-slide-toggle [checked]="_toggleState" (change)="onToggleChange($event.checked)" matTooltip="Use this to turn the output full on or off">
+    </mat-slide-toggle>
+
+  </div>
+  <div class="control-container" *ngIf="!outputSliderDisabled">
+    <label class="slider-label">Max Value</label>
+    <mat-slider [disabled]="outputSliderDisabled" discrete class="slider" min="0" max="255" matTooltip="Set the max value that the output will ever get set to, even if DOF sends a higher value. Do not lower this value for solenoids connected to life extenders">
+      <input matSliderThumb [(ngModel)]="maxOutputState" (ngModelChange)="onSliderMaxChange($event)">
+    </mat-slider>
+    <label class="slider-value">{{ maxOutputState }}</label>
+  </div>
+  <div class="control-container" *ngIf="!outputSliderDisabled">
+    <label class="slider-label">Timed Off Value</label>
+    <mat-slider [disabled]="outputSliderDisabled" discrete class="slider" min="0" max="255" matTooltip="This is the value that will be set after the period of 'on time' is met (set below)">
+      <input matSliderThumb [(ngModel)]="turnOffState" (ngModelChange)="onSliderDimChange($event)">
+    </mat-slider>
+    <label class="slider-value">{{ turnOffState }}</label>
+  </div>
+  <div class="control-container">
+    <label class="slider-label" *ngIf="!outputSliderDisabled">Set Value After</label>
+    <label class="slider-label" *ngIf="outputSliderDisabled">Turn Off After</label>
+    <mat-slider [displayWith]="formatTime" discrete class="slider" min="0" max="255" matTooltip="After the output is on for this time period, set to the 'Timed Off Value'">
+      <input matSliderThumb [(ngModel)]="maxOutputTime" (ngModelChange)="onSliderTimeChange($event)">
+    </mat-slider>
+    <label class="slider-value">{{ maxOutputTime }}</label>
+  </div>
+
+  <!-- Warning Messages at Bottom -->
+  <div class="warnings-container">
+    <!-- Warning for life extender PWM outputs -->
+    <div class="warning-message life-extender-warning" *ngIf="shouldShowLifeExtenderWarning()">
+      <mat-icon class="warning-icon">warning</mat-icon>
+      <span>Warning: If this output is connected to a life extender and solenoid, it should always be set to max (255).</span>
+    </div>
+
+    <!-- Warning for zero max value -->
+    <div class="warning-message zero-value-warning" *ngIf="shouldShowZeroValueWarning()">
+      <mat-icon class="warning-icon">error</mat-icon>
+      <span>Warning: This output will never turn on because the max value is set to 0.</span>
+    </div>
+  </div>
+</mat-card-content>

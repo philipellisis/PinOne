@@ -1,0 +1,58 @@
+<mat-form-field appearance="fill">
+  <mat-label>COM Port</mat-label>
+  <mat-select [(value)]="selectedPort" (selectionChange)="updatePort()">
+    <mat-option value="Auto">Auto</mat-option>
+    <mat-option *ngFor="let port of pinOnePorts" [value]="port.path">
+      {{ port.path }}
+    </mat-option>
+  </mat-select>
+</mat-form-field>
+
+<button mat-raised-button *ngIf="!isConnected" (click)="connectToBoard()" [disabled]="isConnecting">
+  <mat-icon>usb</mat-icon>
+  {{ isConnecting ? 'Connecting...' : 'Connect' }}
+</button>
+<button mat-raised-button *ngIf="isConnected" (click)="disconnectFromBoard()">
+  <mat-icon>logout</mat-icon>
+  Disconnect
+</button>
+
+<button mat-raised-button *ngIf="isConnected" (click)="sendConfiguration()" [disabled]="!isConnected || isSaving">
+  <mat-icon>save_alt</mat-icon>
+  {{ isSaving ? 'Saving...' : 'Save Config' }}
+</button>
+
+<button mat-raised-button *ngIf="isConnected" (click)="toggleDebugMessages()">
+  <mat-icon>bug_report</mat-icon>
+  Debug Messages
+</button>
+
+<button class="version-button">
+  <div class="version-line">PinOne Version: {{ boardVersion }}</div>
+  <div class="version-line">Software Version: {{ softwareVersion }}</div>
+</button>
+
+
+
+<!-- <button mat-raised-button *ngIf="isConnected" (click)="onBackup()">
+  Backup
+</button>
+<button mat-raised-button *ngIf="isConnected"  (click)="onRestore()">
+  Restore
+</button> -->
+<!-- 
+<button mat-raised-button *ngIf="!isConnected"  (click)="updateFirmware(false, false)">
+  Update Firmware Auto Reset
+</button>
+
+<button mat-raised-button *ngIf="!isConnected"  (click)="updateFirmware(false, true)">
+  Update Firmware Manual Reset
+</button>
+
+<button mat-raised-button *ngIf="!isConnected"  (click)="updateFirmware(true, false)">
+  X-Input Firmware Auto Reset
+</button>
+
+<button mat-raised-button *ngIf="!isConnected"  (click)="updateFirmware(true, true)">
+  X-Input Firmware Manual Reset
+</button> -->

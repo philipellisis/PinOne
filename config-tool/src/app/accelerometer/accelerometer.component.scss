@@ -1,0 +1,297 @@
+/* accelerometer.component.css */
+
+.accelerometer-position {
+    margin: 10px;
+  }
+  
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 15px;
+  }
+  
+  .sliders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  
+  .slider-container {
+    flex: 1 1 300px;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .velocity-meters {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 0;
+  }
+
+  .velocity-meter-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .velocity-track {
+    position: relative;
+    height: 22px;
+    border-radius: 4px;
+    background: rgba(128, 128, 128, 0.2);
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    overflow: hidden;
+  }
+
+  .velocity-centre-line {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: rgba(128, 128, 128, 0.9);
+    z-index: 1;
+  }
+
+  .velocity-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #29b6f6;
+    // short transition just smooths the redraw; the decay itself is real data
+    transition: left 0.05s linear, width 0.05s linear;
+
+    &.negative {
+      background: #ff9800;
+    }
+  }
+
+  .velocity-hint {
+    font-size: 0.85em;
+    color: #856404;
+  }
+
+  .orientation-calibration {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .orientation-controls {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .quick-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button.selected {
+      background-color: rgba(63, 81, 181, 0.15);
+      border-color: #3f51b5;
+    }
+  }
+
+  // The board photo sits on a square canvas, so rotating it about its centre
+  // keeps it inside the stage at every angle.
+  .board-stage {
+    position: relative;
+    flex: 0 0 280px;
+    width: 280px;
+    height: 280px;
+    margin: 10px;
+    border: 1px dashed rgba(128, 128, 128, 0.6);
+    border-radius: 8px;
+  }
+
+  .board-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.2s ease-out;
+  }
+
+  .axis-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .axis-x-line,
+  .axis-y-line {
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+
+  .axis-x-line { stroke: #29b6f6; }
+  .axis-y-line { stroke: #ff9800; }
+  .axis-x-fill { fill: #29b6f6; }
+  .axis-y-fill { fill: #ff9800; }
+
+  .axis-x-text,
+  .axis-y-text {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .axis-x-text { fill: #29b6f6; }
+  .axis-y-text { fill: #ff9800; }
+
+  .direction-label {
+    position: absolute;
+    font-size: 0.75em;
+    opacity: 0.7;
+    pointer-events: none;
+
+    &.back { top: 4px; left: 50%; transform: translateX(-50%); }
+    &.front { bottom: 4px; left: 50%; transform: translateX(-50%); }
+    &.left { left: 6px; top: 50%; transform: translateY(-50%); }
+    &.right { right: 6px; top: 50%; transform: translateY(-50%); }
+  }
+
+  .dropdowns,
+  .checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+
+  }
+  
+  .dropdowns mat-form-field,
+  .checkboxes mat-checkbox {
+    flex: 1 1 200px;
+    max-width: 300px;
+  }
+
+  .slider-value {
+    margin-left: 10px;
+  }
+  
+  
+  .checkbox-container {
+
+    display: flex;
+    flex-direction: column;
+    margin: 15px;
+  }
+
+  .record-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 300px;
+    padding: 8px 0;
+
+    button {
+      white-space: nowrap;
+
+      mat-icon {
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+    }
+
+    .recording-hint {
+      font-size: 0.85em;
+      color: #e53935;
+      animation: pulse-text 1s ease-in-out infinite;
+    }
+  }
+
+  @keyframes pulse-text {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  button.recording {
+    animation: pulse-button 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse-button {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(229, 57, 53, 0); }
+  }
+
+  .tilt-warning {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    margin: 15px;
+    background-color: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    color: #856404;
+
+    mat-icon {
+      color: #ffc107;
+    }
+
+    span {
+      flex: 1;
+      font-weight: 500;
+    }
+  }
+
+  .conflict-warning {
+    background-color: #f8d7da;
+    border: 1px solid #dc3545;
+    color: #721c24;
+
+    mat-icon {
+      color: #dc3545;
+    }
+  }
+
+  .board-connection-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    font-weight: 500;
+
+    &.status-connected {
+      background-color: #d4edda;
+      border: 1px solid #28a745;
+      color: #155724;
+
+      mat-icon {
+        color: #28a745;
+      }
+    }
+
+    &.status-disconnected {
+      background-color: #e2e3e5;
+      border: 1px solid #adb5bd;
+      color: #41464b;
+
+      mat-icon {
+        color: #6c757d;
+      }
+    }
+
+    &.status-error {
+      background-color: #f8d7da;
+      border: 1px solid #dc3545;
+      color: #721c24;
+
+      mat-icon {
+        color: #dc3545;
+      }
+    }
+  }

@@ -1,0 +1,75 @@
+<mat-toolbar color="secondary" class="mat-elevation-z6">
+  <button mat-icon-button (click)="toggleSidenav()" *ngIf="isSmallScreen" aria-label="Toggle sidenav">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <img style="height: 70px;"
+    *ngIf="!isSmallScreen"
+    [src]="isDarkTheme ? 'assets/icons/CSD-LOGO-1.png' : 'assets/icons/CSD-LOGO-2.png'"
+    alt="PinOne Configuration Tool Logo"
+    class="logo"
+  />
+  <app-connect class="connect-spacing"></app-connect>
+  <span class="spacer"></span>
+  <button mat-icon-button (click)="toggleTheme()" aria-label="Toggle theme">
+    <mat-icon>{{ isDarkTheme ? 'dark_mode' : 'light_mode' }}</mat-icon>
+  </button>
+</mat-toolbar>
+
+<mat-sidenav-container class="app-container">
+  <mat-sidenav  *ngIf="isConnected" #sidenav [mode]="isSmallScreen ? 'over' : 'side'" [opened]="sidenavOpened"
+    (openedChange)="sidenavOpened = $event">
+    <mat-nav-list>
+      
+      <a mat-list-item routerLink="/home" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">home</mat-icon>
+        Home
+      </a>
+      <a mat-list-item routerLink="/accelerometer" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">edgesensor_high</mat-icon>
+        Accelerometer
+      </a>
+      <a mat-list-item routerLink="/inputs" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">keyboard</mat-icon>
+        Inputs
+      </a>
+      <a mat-list-item routerLink="/outputs" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">bolt</mat-icon>
+        Outputs
+      </a>
+      <a mat-list-item routerLink="/plunger" routerLinkActive="active-link" [class.disabled]="!isConnected"
+      (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">tune</mat-icon>
+        Plunger
+      </a>
+      <a mat-list-item routerLink="/settings" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">settings</mat-icon>
+        Settings
+      </a>
+
+
+      <a mat-list-item routerLink="/steam" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">sports_esports</mat-icon>
+        Controller
+      </a>
+      <a mat-list-item routerLink="/ir" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">sensors</mat-icon>
+        IR Config
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <div class="main-content">
+      <router-outlet></router-outlet>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<app-debug-messages></app-debug-messages>

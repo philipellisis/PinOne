@@ -1,0 +1,179 @@
+<div class="button-lock-banner" [class.active]="buttonLockActive">
+  <mat-icon>{{ buttonLockActive ? 'lock' : 'lock_open' }}</mat-icon>
+  <span>Button Lock: {{ buttonLockActive ? 'ON' : 'OFF' }}</span>
+</div>
+
+<mat-card class="dropdowns">
+    <!-- Average Readings Dropdown -->
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="This is how long a button will be ignored after a button press to prevent multiple button presses from occurring">
+        <mat-label>Debounce Time</mat-label>
+        <mat-select [(value)]="debounceTime" (selectionChange)="updateConfig()">
+          <mat-option *ngFor="let num of debounceOptions" [value]="num">{{ num }}ms</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="This assigns which button will be used to activate the 'shift' key, which will make buttons 5-12 activate buttons 25-32">
+        <mat-label>Shift Button</mat-label>
+        <mat-select [(ngModel)]="shiftButton" (selectionChange)="updateConfig()">
+          <mat-option [value]="24">Disabled</mat-option>
+          <mat-option *ngFor="let num of buttonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="Controls whether button presses send keyboard input only (falling back to gamepad when a button has no keyboard mapping in the active profile) or both keyboard and gamepad input at once">
+        <mat-label>Button Mode</mat-label>
+        <mat-select [(value)]="keyboardMode" (selectionChange)="updateConfig()">
+          <mat-option *ngFor="let option of keyboardModeOptions" [value]="option.value">{{ option.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+  </mat-card>
+  
+  <mat-card class="dropdowns">
+    <mat-card-title style="padding: 16px 16px 0 16px">Gamepad Axes</mat-card-title>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="The USB gamepad axis the accelerometer's left/right nudge is reported on">
+        <mat-label>Nudge Left/Right</mat-label>
+        <mat-select [(ngModel)]="usbNudgeXAxis" (selectionChange)="onAxisChange()">
+          <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The USB gamepad axis the accelerometer's up/down nudge is reported on">
+        <mat-label>Nudge Up/Down</mat-label>
+        <mat-select [(ngModel)]="usbNudgeYAxis" (selectionChange)="onAxisChange()">
+          <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The USB gamepad axis the plunger is reported on">
+        <mat-label>Plunger</mat-label>
+        <mat-select [(ngModel)]="usbPlungerAxis" (selectionChange)="onAxisChange()">
+          <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="The USB gamepad axis the left/right nudge velocity is reported on. Only used when Velocity Input is enabled on the accelerometer page">
+        <mat-label>Velocity Left/Right</mat-label>
+        <mat-select [(ngModel)]="usbVelocityXAxis" (selectionChange)="onAxisChange()">
+          <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The USB gamepad axis the up/down nudge velocity is reported on. Only used when Velocity Input is enabled on the accelerometer page">
+        <mat-label>Velocity Up/Down</mat-label>
+        <mat-select [(ngModel)]="usbVelocityYAxis" (selectionChange)="onAxisChange()">
+          <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+    <mat-card-content *ngIf="axisConflicts.length > 0">
+      <div *ngFor="let message of axisConflicts" class="axis-conflict-error">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="dropdowns">
+    <mat-card-title style="padding: 16px 16px 0 16px">Input Profiles</mat-card-title>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="How many additional keyboard-mapping profiles are available to cycle through with the switch button, on top of the default profile">
+        <mat-label>Additional Profiles</mat-label>
+        <mat-select [(ngModel)]="profileCount" (selectionChange)="onProfileCountChange()">
+          <mat-option *ngFor="let num of profileCountOptions" [value]="num">{{ num }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The button that cycles between input profiles">
+        <mat-label>Switch Profile Button</mat-label>
+        <mat-select [(ngModel)]="profileSwitchButton" [disabled]="profileCount === 0" (selectionChange)="onProfileSwitchButtonChange()">
+          <mat-option *ngFor="let num of allButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="How long the switch button must be held before switching profiles. Immediate switches on press instead of on a hold">
+        <mat-label>Switch Hold Time</mat-label>
+        <mat-select [(ngModel)]="profileSwitchHoldTime" [disabled]="profileCount === 0" (selectionChange)="onProfileSwitchHoldTimeChange()">
+          <mat-option *ngFor="let ms of profileHoldTimeOptions" [value]="ms">{{ ms === 0 ? 'Immediate' : (ms / 1000) + 's' }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="Which profile's keyboard mapping and notification outputs are shown below for editing">
+        <mat-label>Editing Profile</mat-label>
+        <mat-select [(ngModel)]="editingProfile" (selectionChange)="onEditingProfileChange($event.value)">
+          <mat-option *ngFor="let option of profileEditOptions" [value]="option.value">{{ option.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="Up to 4 outputs to pulse when this profile becomes active">
+        <mat-label>Notify Outputs</mat-label>
+        <mat-select multiple [(ngModel)]="profileNotifyOutputSelections" (selectionChange)="onProfileNotifyOutputsChange($event.value)">
+          <mat-option
+            *ngFor="let name of config?.outputNames; let idx = index"
+            [value]="idx + 1"
+            [disabled]="profileNotifyOutputSelections.length >= 4 && !profileNotifyOutputSelections.includes(idx + 1)"
+          >{{ name }} (Output {{ idx + 1 }})</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="How many times to pulse the notify outputs on and off when this profile becomes active">
+        <mat-label>Pulse Count</mat-label>
+        <mat-select [(ngModel)]="profileNotifyPulseCount" (selectionChange)="onProfileNotifyPulseCountChange()">
+          <mat-option *ngFor="let num of [1,2,3,4,5,6,7,8,9,10]" [value]="num">{{ num }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="dropdowns">
+    <mat-card-title style="padding: 16px 16px 0 16px">Button Lock</mat-card-title>
+    <mat-card-content>
+      <mat-form-field appearance="fill" matTooltip="The button that locks out all buttons except the allowed ones below. The lock button itself always works">
+        <mat-label>Lock Button</mat-label>
+        <mat-select [(ngModel)]="buttonLockButton" (selectionChange)="onButtonLockChange()">
+          <mat-option [value]="33">Disabled</mat-option>
+          <mat-option *ngFor="let num of allButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="Buttons that keep working while the lock is on">
+        <mat-label>Allowed Buttons</mat-label>
+        <mat-select multiple [(ngModel)]="buttonLockAllowed" (selectionChange)="onButtonLockChange()">
+          <mat-option *ngFor="let num of allButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </mat-card-content>
+    <mat-card-content>
+      <mat-radio-group [(ngModel)]="buttonLockToggleOption" (change)="onButtonLockChange()">
+        <mat-radio-button [value]="1" matTooltip="Press the lock button to turn the lock on, press it again to turn it off">Push to Toggle</mat-radio-button>
+        <mat-radio-button [value]="0" style="margin-left: 10px" matTooltip="The lock is on only while the lock button is held">Active While Held</mat-radio-button>
+      </mat-radio-group>
+    </mat-card-content>
+  </mat-card>
+
+  <h3 *ngIf="profileCount > 0" style="margin: 0 10px">Editing keyboard mapping for: {{ profileEditOptions[editingProfile]?.label }}</h3>
+
+  <!-- Wrap the cards in a container -->
+  <div class="cards-container">
+    <mat-card *ngFor="let input of inputs; let i = index">
+      <app-input-control
+        [buttonNumber]="i + 1"
+        [buttonEnabled]="input.toggleState"
+        [keyboardMapping]="input.keyboardButton"
+        (keyboardMappingChange)="onKeyboardMappingChange(i, $event)"
+        [debounce]="input.debounce"
+        (debounceChange)="onDebounceChange(i, $event)"
+        (remapButtonChange)="onRemapChange(i, $event)"
+        [remapButton]="input.remap"
+        [buttonLabel]="input.mappingLabel"
+        (labelEdit)="onEditInputName(i)"
+      ></app-input-control>
+      <div *ngIf="isInputLocked(i)" class="button-locked-note">
+        <mat-icon>lock</mat-icon>
+        <span>Locked out</span>
+      </div>
+      <div *ngIf="getButtonConflicts(i) as conflicts">
+        <div *ngIf="conflicts.length > 0" class="button-conflict-warning">
+          <mat-icon>warning</mat-icon>
+          <span>This button won't work as a normal input during gameplay because it is also assigned to: {{ conflicts.join(', ') }}.</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  

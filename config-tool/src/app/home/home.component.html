@@ -1,0 +1,106 @@
+<div style="font-size: larger;" *ngIf="!isConnected" class="card-container">
+  Welcome to the PinOne config tool. Please connect to your device using the "Connect" button in the header above, or update firmware using the options below.
+</div>
+
+<mat-spinner *ngIf="loading"></mat-spinner>
+
+<div *ngIf="!loading">
+  <!-- For connected state -->
+  <div *ngIf="isConnected" class="actions-section">
+    <h2 class="actions-header">Configuration Management</h2>
+    <div class="card-container">
+      <mat-card class="action-card" (click)="onBackup()">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">backup</mat-icon>
+          <div class="card-text">Backup Configuration to PC</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="onRestore()">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">restore</mat-icon>
+          <div class="card-text">Restore Configuration from PC</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="onRestoreDefault()">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">restore</mat-icon>
+          <div class="card-text">Restore Configuration to Defaults</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Preset Configuration Cards -->
+  <div *ngIf="isConnected" class="presets-section">
+    <h2 class="presets-header">Configuration Presets</h2>
+    <div class="card-container presets-container">
+      <mat-card class="preset-card" *ngFor="let preset of presets"
+        (click)="applyPreset(preset)" [matTooltip]="preset.description">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon preset-icon">{{ preset.icon }}</mat-icon>
+          <div class="card-text preset-name">{{ preset.name }}</div>
+          <div class="card-description">{{ preset.description }}</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- For disconnected state -->
+  <div *ngIf="!isConnected" class="card-container">
+    <mat-card class="action-card" (click)="updateFirmware(false)"
+    matTooltip="Automatically triggers the ESP32-S3 into bootloader mode via 1200 baud, then uploads firmware">
+      <mat-card-content class="card-content">
+        <mat-icon class="card-icon">system_update</mat-icon>
+        <div class="card-text">Update Firmware Auto Reset</div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="action-card" (click)="updateFirmware(true)"
+    matTooltip="Manually put the device into bootloader mode first, then select its COM port and click this button to upload firmware">
+      <mat-card-content class="card-content">
+        <mat-icon class="card-icon">system_update</mat-icon>
+        <div class="card-text">Update Firmware Manual Reset</div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="action-card" (click)="enterBootloaderMode()"
+    matTooltip="Opens the selected port at 1200 baud to trigger ESP32-S3 bootloader mode. Displays the bootloader port when ready.">
+      <mat-card-content class="card-content">
+        <mat-icon class="card-icon">developer_mode</mat-icon>
+        <div class="card-text">Enter Bootloader Mode</div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="action-card" (click)="createFirmwareUpdateFiles(false)"
+    matTooltip="Create firmware update files and script that can be run manually from the command line. Useful for troubleshooting or advanced users.">
+      <mat-card-content class="card-content">
+        <mat-icon class="card-icon">folder_zip</mat-icon>
+        <div class="card-text">Create Firmware Update Files</div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Troubleshooting -->
+  <div class="actions-section">
+    <h2 class="actions-header">Troubleshooting</h2>
+    <div class="card-container">
+      <mat-card class="action-card" (click)="resetBoard()"
+      matTooltip="Restarts the PinOne board, like unplugging it and plugging it back in. Your configuration is kept.">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">power_settings_new</mat-icon>
+          <div class="card-text">Reset Board</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="resetUsbDevice()"
+      matTooltip="Reset the PinOne's USB device entries in Windows. Fixes issues where the gamepad or keyboard buttons stop working correctly. Requires administrator approval.">
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">restart_alt</mat-icon>
+          <div class="card-text">Reset USB Device (Windows)</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</div>

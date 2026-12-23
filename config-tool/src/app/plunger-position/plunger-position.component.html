@@ -1,0 +1,11 @@
+<div class="plunger-container">
+    <div class="plunger-background">
+      <div class="plunger-fill" [style.width.%]="fillPercentage"></div>
+      <div class="dead-zone-band" [style.left.%]="deadZoneLeft" [style.width.%]="deadZoneWidth" matTooltip="Resting Dead Zone"></div>
+      <div class="marker min-marker" [style.left.%]="minMarkerPosition" matTooltip="Min Position"></div>
+      <div class="marker max-marker" [style.left.%]="maxMarkerPosition" matTooltip="Max Position"></div>
+      <div class="marker resting-marker" [style.left.%]="restingMarkerPosition" matTooltip="Resting Position"></div>
+    </div>
+    <div class="raw-value">Raw: {{ plungerPosition }}</div>
+  </div>
+  

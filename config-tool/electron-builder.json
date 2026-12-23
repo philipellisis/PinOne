@@ -1,0 +1,60 @@
+{
+  "asar": true,
+  "directories": {
+    "output": "release/"
+  },
+  "files": [
+    "**/*",
+    "!**/*.ts",
+    "!*.map",
+    "!package.json",
+    "!package-lock.json",
+    {
+      "from": "../dist",
+      "filter": ["**/*"]
+    }
+  ],
+  "buildDependenciesFromSource": false,
+  "npmRebuild": false,
+  "afterAllArtifactBuild": "scripts/staple-dmg.js",
+  "extraResources": [
+    {
+      "from": "resources/",
+      "to": "resources",
+      "filter": ["**/*"]
+    }
+  ],
+  "win": {
+    "icon": "dist/assets/icons",
+    "target": [
+      "portable"
+    ]
+  },
+  "portable": {
+    "artifactName": "pinone-config-tool.exe",
+    "splashImage": "dist/assets/icons/electron.bmp"
+  },
+  "mac": {
+    "artifactName": "pinone-config-tool-${arch}.dmg",
+    "icon": "dist/assets/icons",
+    "target": [
+      "dmg"
+    ],
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "entitlements": "build/entitlements.mac.plist",
+    "entitlementsInherit": "build/entitlements.mac.plist",
+    "notarize": true,
+    "signIgnore": [
+      "resources/esptool_mac_arm64",
+      "resources/esptool_mac_x64"
+    ]
+  },
+  "linux": {
+    "artifactName": "pinone-config-tool.AppImage",
+    "icon": "dist/assets/icons",
+    "target": [
+      "AppImage"
+    ]
+  }
+}

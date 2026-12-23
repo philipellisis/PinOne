@@ -1,0 +1,196 @@
+<div *ngIf="config && !config.enablePlunger">
+  <h3>
+    Plunger disabled, enable in settings
+  </h3>
+</div>
+
+<!-- Calibration Buttons and Messages -->
+<div *ngIf="config && config.enablePlunger" class="calibration-section">
+  <button mat-flat-button color="primary" *ngIf="!calibrationMode" (click)="startCalibration()">
+    Run Calibration Routine
+  </button>
+
+  <div *ngIf="calibrationMode">
+    <p style="color: red;">
+      Calibrating... Push plunger forward and pull plunger back as far as possible. Leave plunger
+      in resting position and click "Finish Calibration" when finished.
+    </p>
+    <button mat-flat-button color="accent" (click)="finishCalibration()">Finish Calibration</button>
+  </div>
+</div>
+<mat-card *ngIf="config && config.enablePlunger">
+  <div style="margin: 15px">
+    <app-plunger-position class="plunger-position" [plungerPosition]="currentPlungerPosition"
+      [minPosition]="plungerMinPosition" [maxPosition]="plungerMaxPosition"
+      [restingPosition]="plungerRestingPosition" [restingDeadZone]="plungerRestingDeadZone"></app-plunger-position>
+
+
+
+    <div class="controls">
+
+      <!-- Dropdowns -->
+      <div class="dropdowns">
+        <!-- Average Readings Dropdown -->
+        <mat-form-field appearance="fill">
+          <mat-label>Average Readings</mat-label>
+          <mat-select [(value)]="averageReadings" (selectionChange)="updateConfig()" matTooltip="Set the number of averages to take on the plunger reading. This value should be set to 10 or below when using the quick release feature or the plunger will lag quite a lot.">
+            <mat-option *ngFor="let num of averageReadingsOptions" [value]="num">{{ num }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <!-- Plunger Launch Button Dropdown -->
+        <mat-form-field appearance="fill">
+          <mat-label>Plunger Launch Button</mat-label>
+          <mat-select [(value)]="plungerLaunchButton" (selectionChange)="updateConfig()" matTooltip="This button will be triggered when a plunger launch event happens. You can set debounce for this button to ensure the button is pressed for a little longer to actually launch the ball in VPX with a plunger release on games that do not have an actual plunger">
+            <mat-option *ngFor="let num of plungerLaunchButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <!-- Sliders -->
+      <div class="sliders">
+        <!-- Plunger Max Position Slider -->
+        <div class="slider-container">
+          <div class="slider-label">
+            <mat-label>Plunger Max Position:</mat-label>
+            <label class="slider-value">{{ plungerMaxPosition }}</label>
+          </div>
+
+          <mat-slider min="0" max="3300" step="1" thumbLabel tickInterval="500" matTooltip="Use this to adjust the max value the plunger can extend to. This value will be set automatically if you use the calibration button">
+            <input matSliderThumb [(ngModel)]="plungerMaxPosition" (ngModelChange)="updateConfig()">
+          </mat-slider>
+
+        </div>
+
+        <!-- Plunger Min Position Slider -->
+        <div class="slider-container">
+          <div class="slider-label">
+            <mat-label>Plunger Min Position:</mat-label>
+            <label class="slider-value">{{ plungerMinPosition }}</label>
+          </div>
+          <mat-slider min="0" max="3300" step="1" thumbLabel tickInterval="500"  matTooltip="Use this to adjust the min value the plunger can extend to. This value will be set automatically if you use the calibration button. Make sure this value is lower than the resting position by at least 64 mV">
+            <input matSliderThumb [(ngModel)]="plungerMinPosition" (ngModelChange)="updateConfig()">
+          </mat-slider>
+        </div>
+
+        <!-- Plunger Resting Position Slider -->
+        <div class="slider-container">
+          <div class="slider-label">
+            <mat-label>Plunger Resting Position:</mat-label>
+            <label class="slider-value">{{ plungerRestingPosition }}</label>
+          </div>
+          <mat-slider min="0" max="3300" step="1" thumbLabel tickInterval="500"  matTooltip="Use this to adjust where the plunger sits naturally when not being moved. This value will be set automatically if you use the calibration button">
+            <input matSliderThumb [(ngModel)]="plungerRestingPosition" (ngModelChange)="updateConfig()">
+          </mat-slider>
+        </div>
+
+        <!-- Plunger Resting Dead Zone Slider -->
+        <div class="slider-container">
+          <div class="slider-label">
+            <mat-label>Plunger Resting Dead Zone:</mat-label>
+            <label class="slider-value">{{ plungerRestingDeadZone }}</label>
+          </div>
+          <mat-slider min="0" max="255" step="1" thumbLabel tickInterval="25" matTooltip="Sets how far from the resting position the plunger must move before it is considered to be in motion. A larger value means the plunger has to move further before being detected as moving.">
+            <input matSliderThumb [(ngModel)]="plungerRestingDeadZone" (ngModelChange)="updateConfig()">
+          </mat-slider>
+        </div>
+      </div>
+
+      <!-- Checkboxes -->
+      <div class="checkboxes">
+        <div>
+          <div class="checkbox-container">
+            <mat-label>Push Button On Min</mat-label>
+            <mat-slide-toggle [(ngModel)]="pushButtonOnMin" (change)="updateConfig()"  matTooltip="This button will be pushed when the plunger is pushed in close to the min value. You can use this to trigger a launch ball event for tables that don't support a plunger">
+            </mat-slide-toggle>
+          </div>
+
+          <div class="checkbox-container">
+            <mat-label>Push Button On Max</mat-label>
+            <mat-slide-toggle [(ngModel)]="pushButtonOnMax" (change)="updateConfig()" matTooltip="This button will be pushed when the plunger is pulled all the way out">
+            </mat-slide-toggle>
+          </div>
+        </div>
+        <div>
+
+          <div class="checkbox-container">
+            <mat-label>Disable Plunger When Not Moving</mat-label>
+            <mat-slide-toggle [(ngModel)]="DisablePlungerWhenNotMoving" (change)="updateConfig()" matTooltip="This will improve the performance of the PinOne by disabling the plunger until it notices movement past a certain point">
+
+            </mat-slide-toggle>
+          </div>
+
+
+          <div class="slider-container">
+            <div class="slider-label">
+              <mat-label>Plunger Quick Release Delay</mat-label>
+              <label class="slider-value">{{ PlungerQuickRelease }}</label>
+            </div>
+            <mat-slider min="0" max="255" step="1" thumbLabel tickInterval="100"  matTooltip="Enable this to ensure consistent, accurate plunger releases in VPX. This will cause the plunger to have a slight delay while moving it.">
+              <input matSliderThumb [(ngModel)]="PlungerQuickRelease" (ngModelChange)="updateConfig()">
+            </mat-slider>
+          </div>
+          <!-- <div class="checkbox-container">
+            <mat-label>Plunger Quick Release Delay</mat-label>
+            <mat-slide-toggle [(ngModel)]="PlungerQuickRelease" (change)="updateConfig()" matTooltip="Enable this to ensure consistent, accurate plunger releases in VPX. This will cause the plunger to have a slight delay while moving it.">
+
+            </mat-slide-toggle>
+          </div> -->
+
+          <div class="checkbox-container">
+            <mat-label>Disable Accelerometer On Plunger Move</mat-label>
+            <mat-slide-toggle [(ngModel)]="DisableAccelerometerOnPlunger" (change)="updateConfig()" matTooltip="This is especially helpful if you are using the PinOne inside a small cabinet where releasing the plunger can cause a large nudge event">
+
+            </mat-slide-toggle>
+          </div>
+        </div>
+
+
+      </div>
+
+
+
+    </div>
+
+    <!-- Warning Messages at Bottom -->
+    <div class="warnings-container">
+      <!-- Warning for quick release disabled -->
+      <div class="warning-message info-warning" *ngIf="isQuickReleaseDisabled()">
+        <mat-icon class="warning-icon">info</mat-icon>
+        <span>Plunger quick release is disabled (set to 0).</span>
+      </div>
+
+      <!-- Warning for low quick release values -->
+      <div class="warning-message low-value-warning" *ngIf="isQuickReleaseLow()">
+        <mat-icon class="warning-icon">warning</mat-icon>
+        <span>Warning: Plunger operation might not work correctly at this value (1-25). It is recommended to set the quick release delay to greater than 100.</span>
+      </div>
+
+      <!-- Warning for calibration needed -->
+      <div class="warning-message calibration-warning" *ngIf="shouldShowCalibrationWarning()">
+        <mat-icon class="warning-icon">warning</mat-icon>
+        <span>Warning: Plunger actual position is not near the resting position. Calibration might need to be performed.<span *ngIf="DisableAccelerometerOnPlunger"> The accelerometer will be disabled while the plunger is not at rest.</span></span>
+      </div>
+
+      <!-- Warning for calibration values too close -->
+      <div class="warning-message proximity-warning" *ngIf="areCalibrationValuesTooClose()">
+        <mat-icon class="warning-icon">error</mat-icon>
+        <span>Warning: Calibration values are too close in proximity to each other (range ≤ 160 mV). The plunger might be affected during gameplay. Please run the calibration routine or manually separate the values by more than 160 mV.</span>
+      </div>
+
+      <!-- Warning for average readings too high -->
+      <div class="warning-message performance-warning" *ngIf="isAverageReadingsTooHigh()">
+        <mat-icon class="warning-icon">warning</mat-icon>
+        <span>Warning: Average readings should not be over 10 for performance reasons. Higher values may cause plunger lag.</span>
+      </div>
+
+      <!-- Warning for launch button conflicting with tilt, night mode, or IR trigger -->
+      <div class="warning-message proximity-warning" *ngFor="let message of launchButtonConflicts">
+        <mat-icon class="warning-icon">error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    </div>
+
+  </div>
+
+</mat-card>

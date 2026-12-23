@@ -1,0 +1,250 @@
+<p class="ble-pairing-note">
+    Button mappings and the Bluetooth device name are saved to the board with the rest of the configuration. Use Save Config to store them; this page's button only writes the Steam config file.
+</p>
+<button style="margin: 10px" mat-flat-button color="primary" (click)="sendCalibration()">
+    Save Steam Config
+</button>
+<div>
+    <button style="margin: 10px" mat-raised-button color="primary" (click)="fileInput.click()">
+        <mat-icon>attach_file</mat-icon>
+        Change Location
+    </button>
+    <input type="file" #fileInput accept=".vdf" (change)="onFileSelected($event)" hidden />
+    <mat-label>{{fileName}}</mat-label>
+</div>
+<mat-card>
+
+
+    
+    <div class="controller-config">
+    
+    
+    
+        <!-- Controller Image -->
+        <app-controller-image [highlightId]="currentHighlightId" [isPressed]="!!pressedHighlightId"></app-controller-image>
+
+        <!-- Button Press Indicator -->
+        <div class="button-press-indicator">
+            <div class="indicator-label">Buttons Pressed:</div>
+            <div class="button-chips">
+                <span *ngIf="getPressedButtons().length === 0" class="no-buttons-message">
+                    No buttons pressed
+                </span>
+                <span *ngFor="let buttonNum of getPressedButtons()"
+                      class="button-chip"
+                      [class.unmapped]="!isButtonMapped(buttonNum)"
+                      [matTooltip]="isButtonMapped(buttonNum) ? 'Mapped to ' + getMappedControl(buttonNum) : 'Not mapped to any control'">
+                    {{ buttonNum }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Dropdowns for Controller Buttons -->
+        <!-- Dropdowns for Normal Buttons -->
+        <div class="dropdowns">
+            <ng-container *ngFor="let controlName of normalButtons">
+                <mat-form-field appearance="fill" [class.pressed]="isControlPressed(controlName)">
+                    <mat-label>{{ controlName }}</mat-label>
+                    <mat-select [(value)]="selectedValues[controlName]" (selectionChange)="onSelectionChange()"
+                        (mouseover)="onMouseOver(controlName)" (mouseout)="onMouseOut()">
+                        <mat-option *ngFor="let option of buttonOptions" [value]="option">
+                            Button {{ option }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </ng-container>
+    
+            <!-- Dropdowns for Control Sticks -->
+            <ng-container *ngFor="let controlName of controlSticks">
+                <mat-form-field appearance="fill">
+                    <mat-label>{{ controlName }}</mat-label>
+                    <mat-select [(value)]="selectedValues[controlName]" (selectionChange)="onSelectionChange()"
+                        (mouseover)="onMouseOver(controlName)" (mouseout)="onMouseOut()">
+                        <mat-option *ngFor="let option of controlOptions" [value]="option">
+                            {{ option }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </ng-container>
+        </div>
+    
+        <!-- Xbox stick axis assignment (both Bluetooth profiles and USB XInput mode) -->
+        <div class="device-name-section">
+            <mat-form-field appearance="fill" matTooltip="The stick axis the accelerometer's left/right nudge is reported on over Bluetooth and in USB XInput mode">
+                <mat-label>Nudge Left/Right Axis</mat-label>
+                <mat-select [(ngModel)]="bleNudgeXAxis" (selectionChange)="onAxisChange()">
+                    <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The stick axis the accelerometer's up/down nudge is reported on over Bluetooth and in USB XInput mode">
+                <mat-label>Nudge Up/Down Axis</mat-label>
+                <mat-select [(ngModel)]="bleNudgeYAxis" (selectionChange)="onAxisChange()">
+                    <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The stick axis the plunger is reported on over Bluetooth and in USB XInput mode">
+                <mat-label>Plunger Axis</mat-label>
+                <mat-select [(ngModel)]="blePlungerAxis" (selectionChange)="onAxisChange()">
+                    <mat-option *ngFor="let axis of axisOptions" [value]="axis.value">{{ axis.label }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+        <div *ngFor="let message of axisConflicts" class="axis-conflict-error">
+            <mat-icon>error</mat-icon>
+            <span>{{ message }}</span>
+        </div>
+
+        <!-- BLE profile -->
+        <div class="device-name-section">
+            <mat-slide-toggle [(ngModel)]="bleXboxMode" (change)="onBleXboxModeChange()"
+                matTooltip="Advertise over Bluetooth LE as a stock Xbox Series X controller (gamepad only: no keyboard, no BLE DOF). The host's rumble motors drive the outputs chosen below. Takes effect after restarting the board; remove the old Bluetooth pairing first.">
+            </mat-slide-toggle>
+            <mat-label>Bluetooth Xbox Controller Mode</mat-label>
+        </div>
+
+        <!-- USB XInput mode -->
+        <div class="device-name-section">
+            <mat-slide-toggle [(ngModel)]="usbXInputMode" (change)="onUsbXInputModeChange()"
+                matTooltip="Connect over USB as an XInput (Xbox 360) controller instead of the PinOne joystick. Uses the button mapping, stick axes and rumble outputs on this page; the keyboard, DOF and this config tool keep working. Takes effect after restarting the board. Hold any button while powering on to start in normal mode instead.">
+            </mat-slide-toggle>
+            <mat-label>USB XInput Controller Mode</mat-label>
+        </div>
+        <div class="rumble-hint" *ngIf="usbXInputMode">
+            Restart the board to switch modes. If XInput mode doesn't work on a computer, hold any button while
+            powering on the board: it starts in normal mode for that session.
+        </div>
+
+        <!-- Xbox rumble outputs (used by the Bluetooth Xbox profile and USB XInput mode) -->
+        <div class="device-name-section rumble-section" *ngIf="bleXboxMode || usbXInputMode">
+            <div class="rumble-title">Rumble Outputs</div>
+            <mat-form-field appearance="fill" matTooltip="The output driven by the controller's left (strong, low frequency) rumble motor">
+                <mat-label>Left Rumble Output</mat-label>
+                <mat-select [(ngModel)]="bleRumbleLeftOutput" (selectionChange)="onRumbleChange()">
+                    <mat-option [value]="0">None</mat-option>
+                    <mat-option *ngFor="let name of outputNames; let idx = index" [value]="idx + 1">{{ name }} (Output {{ idx + 1 }})</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="fill" style="margin-left: 10px" matTooltip="The output driven by the controller's right (weak, high frequency) rumble motor">
+                <mat-label>Right Rumble Output</mat-label>
+                <mat-select [(ngModel)]="bleRumbleRightOutput" (selectionChange)="onRumbleChange()">
+                    <mat-option [value]="0">None</mat-option>
+                    <mat-option *ngFor="let name of outputNames; let idx = index" [value]="idx + 1">{{ name }} (Output {{ idx + 1 }})</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <div class="rumble-hint" *ngIf="bleRumbleLeftOutput > 0 && bleRumbleLeftOutput === bleRumbleRightOutput">
+                Both motors share one output, so it follows whichever motor is stronger.
+            </div>
+
+            <div class="rumble-mode">
+                <mat-label>Rumble Mode</mat-label>
+                <mat-button-toggle-group [(ngModel)]="bleRumblePwm" (change)="onRumbleChange()">
+                    <mat-button-toggle [value]="false" matTooltip="The output switches fully on once the rumble strength reaches the threshold">On/Off</mat-button-toggle>
+                    <mat-button-toggle [value]="true" matTooltip="The output level follows the rumble strength">PWM</mat-button-toggle>
+                </mat-button-toggle-group>
+            </div>
+
+            <ng-container *ngIf="!bleRumblePwm">
+                <mat-form-field appearance="fill" matTooltip="Rumble strength (1-100%) at which the output switches fully on">
+                    <mat-label>On Threshold (%)</mat-label>
+                    <input matInput type="number" min="1" max="100" step="1"
+                           [(ngModel)]="bleRumbleThreshold" (change)="onRumbleChange()">
+                </mat-form-field>
+                <div class="rumble-hint">
+                    <ng-container *ngIf="bleRumbleThreshold <= 1">
+                        At 1, any rumble at all turns the output fully on.
+                    </ng-container>
+                    <ng-container *ngIf="bleRumbleThreshold > 1">
+                        The output turns fully on when rumble reaches {{ bleRumbleThreshold }}%, and stays off below that.
+                    </ng-container>
+                </div>
+            </ng-container>
+
+            <ng-container *ngIf="bleRumblePwm">
+                <div class="rumble-warning">
+                    <mat-icon>warning</mat-icon>
+                    <span>
+                        Solenoid life extenders (max on time) don't work in PWM mode. Each change in rumble
+                        strength restarts the timer, so a solenoid can be held on indefinitely. Use On/Off mode
+                        for solenoids, contactors and other coils.
+                    </span>
+                </div>
+                <div class="rumble-warning" *ngIf="getOnOffRumbleOutputs().length > 0">
+                    <mat-icon>warning</mat-icon>
+                    <span>
+                        {{ getOnOffRumbleOutputs().length > 1 ? 'Outputs' : 'Output' }}
+                        {{ getOnOffRumbleOutputs().join(' and ') }}
+                        {{ getOnOffRumbleOutputs().length > 1 ? 'are' : 'is' }} set to on/off only on the Outputs
+                        page, so it will still switch fully on at any rumble. Set it to PWM there to vary its level.
+                    </span>
+                </div>
+            </ng-container>
+        </div>
+
+        <!-- Clear stored pairings -->
+        <div class="device-name-section">
+            <button mat-stroked-button (click)="clearBluetoothPairings()"
+                matTooltip="Makes the board forget every paired Bluetooth device. Use this if a device pairs but doesn't work, or won't connect after being re-paired. You'll need to pair again afterwards.">
+                <mat-icon>bluetooth_disabled</mat-icon>
+                Clear Bluetooth Pairings
+            </button>
+        </div>
+
+        <!-- BLE Device Name -->
+        <div class="device-name-section" *ngIf="!bleXboxMode">
+            <mat-form-field appearance="fill">
+                <mat-label>BLE Device Name</mat-label>
+                <input matInput [(ngModel)]="deviceName" (ngModelChange)="onDeviceNameChange()" maxlength="31"
+                       matTooltip="The Bluetooth device name advertised by the ESP32. Changes take effect after restarting the ESP32.">
+            </mat-form-field>
+        </div>
+
+        <!-- VDF copy section -->
+        <div class="vdf-section">
+            <p class="vdf-section-hint">
+                Copy the entry for whichever connection you're using and paste it into
+                Steam's <code>config.vdf</code> → <code>SDL_GamepadBind</code> section,
+                or hit <strong>Save Steam Config</strong> above to inject both automatically.
+            </p>
+
+            <!-- USB / BT-classic entry -->
+            <div class="vdf-entry-row">
+                <div class="vdf-entry-label">
+                    <mat-icon class="vdf-icon">usb</mat-icon>
+                    <span>USB &amp; BT-Classic</span>
+                    <span class="vdf-entry-sub">Button positions match your mapping above</span>
+                </div>
+                <mat-form-field class="vdf-field"
+                    matTooltip="Paste this into Steam's SDL_GamepadBind section when using the USB or Bluetooth Classic connection.">
+                    <textarea matInput [value]="steamSettings" readonly></textarea>
+                </mat-form-field>
+                <button mat-icon-button
+                        [color]="copiedUsb ? 'accent' : 'primary'"
+                        (click)="copyUsbSettings()"
+                        [matTooltip]="copiedUsb ? 'Copied!' : 'Copy to clipboard'">
+                    <mat-icon>{{ copiedUsb ? 'check_circle' : 'content_copy' }}</mat-icon>
+                </button>
+            </div>
+
+            <!-- BLE entry (Steam recognizes the Xbox profile natively) -->
+            <div class="vdf-entry-row" *ngIf="!bleXboxMode">
+                <div class="vdf-entry-label">
+                    <mat-icon class="vdf-icon">bluetooth</mat-icon>
+                    <span>Bluetooth LE</span>
+                    <span class="vdf-entry-sub">Fixed firmware layout (VID 0x39F5 / PID 0x9208)</span>
+                </div>
+                <mat-form-field class="vdf-field"
+                    matTooltip="Paste this into Steam's SDL_GamepadBind section when using the Bluetooth LE (BLE) connection. D-pad is a hat switch; LT/RT are axes.">
+                    <textarea matInput [value]="bleSteamSettings" readonly></textarea>
+                </mat-form-field>
+                <button mat-icon-button
+                        [color]="copiedBle ? 'accent' : 'primary'"
+                        (click)="copyBleSettings()"
+                        [matTooltip]="copiedBle ? 'Copied!' : 'Copy to clipboard'">
+                    <mat-icon>{{ copiedBle ? 'check_circle' : 'content_copy' }}</mat-icon>
+                </button>
+            </div>
+        </div>
+    
+    </div>
+
+</mat-card>

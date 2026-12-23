@@ -1,0 +1,127 @@
+.plunger-position {
+    margin: 10px;
+}
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  
+    .dropdowns,
+    .checkboxes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      
+    }
+  
+    .dropdowns mat-form-field,
+    .checkboxes mat-checkbox {
+      flex: 1 1 200px;
+      max-width: 300px;
+    }
+  
+    .sliders {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+  
+    .slider-container {
+      flex: 1 1 300px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .checkbox-container {
+      flex: 1 1 300px;
+      display: flex;
+      flex-direction: column;
+      margin: 15px;
+    }
+  
+
+
+    .slider-value {
+      margin-left: 10px;
+    }
+  }
+  
+  .calibration-section {
+    margin: 15px;
+  }
+
+  .warnings-container {
+    margin-top: 12px;
+    min-height: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .warning-message {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .info-warning {
+    background-color: #d1ecf1;
+    border: 1px solid #bee5eb;
+    color: #0c5460;
+  }
+
+  .low-value-warning {
+    background-color: #fff3cd;
+    border: 1px solid #ffc107;
+    color: #856404;
+  }
+
+  .calibration-warning {
+    background-color: #fff3cd;
+    border: 1px solid #ffc107;
+    color: #856404;
+  }
+
+  .proximity-warning {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+  }
+
+  .performance-warning {
+    background-color: #fff3cd;
+    border: 1px solid #ffc107;
+    color: #856404;
+  }
+
+  .warning-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .info-warning .warning-icon {
+    color: #17a2b8;
+  }
+
+  .low-value-warning .warning-icon {
+    color: #ffc107;
+  }
+
+  .calibration-warning .warning-icon {
+    color: #ffc107;
+  }
+
+  .proximity-warning .warning-icon {
+    color: #dc3545;
+  }
+
+  .performance-warning .warning-icon {
+    color: #ffc107;
+  }
