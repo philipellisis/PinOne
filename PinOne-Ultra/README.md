@@ -119,37 +119,24 @@ arduino-cli board list
 arduino-cli compile --fqbn esp32:esp32:esp32s3usbotg -u -p COM5 .
 ```
 
-## Windows "USB Game Controllers" Panel Shows the Wrong Name
+## Name Shown in Windows and Steam
 
-Windows' legacy DirectInput control panel (`joy.cpl`) displays the **HID
-interface's** string descriptor for composite HID devices, not the device
-product string set via `USB.productName()` in `UsbHid.cpp`. The installed
-ESP32 Arduino core hardcodes that interface string to `"TinyUSB HID"`, so
-the board always shows up there as "TinyUSB HID"-something regardless of
-what the sketch sets as the product name — there's no public API on
-`USBHID`/`USBHIDDevice` to override it from sketch code.
+For composite devices, Windows' game controller panel (`joy.cpl`) and SDL (used by
+Steam) show the **HID interface's** name, not the product name set with
+`USB.productName()`. The ESP32 Arduino core hardcodes the interface name, so
+`nameHidInterfaces()` in [UsbHid.cpp](UsbHid.cpp) replaces it with "PinOne Ultra" when USB
+starts. No change to the installed core is needed.
 
-This only affects that legacy panel's display name; it doesn't affect
-actual input functionality (games/Steam use XInput/RawInput and see the
-real "PinOne Ultra" product name fine).
+Firmware up to 3.4.0 was built with a patched core and shows up as "PinOne V2".
 
-**Fix** (a toolchain patch, not part of this repo — must be reapplied after
-any ESP32 core reinstall/update):
+SDL includes a checksum of the manufacturer and interface names in the controller's
+ID. **If either name changes, the Steam mapping in the config tool
+(`steam-config.component.ts`) has to change with it**, and customers have to save
+their Steam config again.
 
-1. Locate the installed core's `USBHID.cpp`, e.g.:
-   `%LOCALAPPDATA%\Arduino15\packages\esp32\hardware\esp32\<version>\libraries\USB\src\USBHID.cpp`
-2. Inside `tusb_hid_load_descriptor()`, find:
-   ```cpp
-   uint8_t str_index = tinyusb_add_string_descriptor("TinyUSB HID");
-   ```
-3. Change the string literal to the desired name, e.g.:
-   ```cpp
-   uint8_t str_index = tinyusb_add_string_descriptor("PinOne Ultra");
-   ```
-4. Recompile and reflash. Windows may keep showing a stale cached name
-   until you unplug/replug the device (or, if it's really stuck, delete
-   the corresponding `HKEY_CURRENT_USER\...\DirectInput\VID_xxxx&PID_xxxx`
-   registry key).
+Windows may keep showing an old name until the board is unplugged and plugged back in.
+If it's really stuck, delete the matching
+`HKEY_CURRENT_USER\...\DirectInput\VID_xxxx&PID_xxxx` registry key.
 
 Windows also caches DirectInput calibration/layout per VID+PID. While the HID
 report descriptor is still changing, the PID in `usbHidSetup()` is bumped so
@@ -188,7 +175,7 @@ Presence of each PCA9685 board and the accelerometer (and the address it answere
 
 ## Firmware Version
 
-PinOne Ultra reports version `3.4.0` to the config tool (V1 reported `2.2.0`).
+PinOne Ultra reports version `3.4.1` to the config tool (V1 reported `2.2.0`).
 
 ## Migration Notes
 

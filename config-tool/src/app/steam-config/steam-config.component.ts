@@ -232,7 +232,10 @@ export class SteamConfigComponent implements OnInit, OnDestroy {
   buildSteamSettings() {
     const str: string[] = [];
 
-    str.push('03006481f53900000892000000000000,PinOne V2,crc:8164,platform:Windows,');
+    // The GUID and crc hold SDL's CRC-16 of the board's USB manufacturer and HID
+    // interface names, "PinOne PinOne Ultra" (see nameHidInterfaces() in the firmware's
+    // UsbHid.cpp). sendVDFFile() adds entries for the name used up to firmware 3.4.0.
+    str.push('0300d335f53900000892000000000000,PinOne Ultra,crc:35d3,platform:Windows,');
 
     const controls = this.selectedValues;
 

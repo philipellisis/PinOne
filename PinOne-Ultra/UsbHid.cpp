@@ -1,6 +1,7 @@
 #include "UsbHid.h"
 #include "Enums.h"
 #include "XInput.h"
+#include "esp32-hal-tinyusb.h"
 #include <string.h>
 
 // HID Report Descriptor for Gamepad (identical to V1 MinimalHID)
@@ -491,7 +492,30 @@ void usbHidSetup(bool xinput) {
     ComSerial.begin(9600);  // register CDC before USB.begin()
 }
 
+// Windows and SDL (so Steam too) show a composite device's HID interface name, not
+// the product name, and the ESP32 core hardcodes that to "TinyUSB HID" with no API
+// to change it. USB.begin() has just built the configuration descriptor, so point
+// its HID interfaces at our own string. The host can't have read it yet: it must
+// wait at least 100 ms after the board attaches.
+//
+// SDL puts a checksum of "<manufacturer> <this name>" in the controller's GUID, so
+// changing either one also means changing the Steam mapping in the config tool
+// (steam-config.component.ts) and breaks the mappings customers have saved.
+static void nameHidInterfaces(const char* name) {
+    uint8_t* desc = const_cast<uint8_t*>(tud_descriptor_configuration_cb(0));
+    if (!desc) return;
+    uint8_t index = tinyusb_add_string_descriptor(name);
+    if (!index) return;
+    uint16_t total = desc[2] | (desc[3] << 8);  // wTotalLength
+    for (uint16_t i = 0; i + 1 < total && desc[i] >= 2; i += desc[i]) {
+        if (desc[i + 1] == TUSB_DESC_INTERFACE && i + 8 < total && desc[i + 5] == TUSB_CLASS_HID) {
+            desc[i + 8] = index;  // iInterface
+        }
+    }
+}
+
 void usbHidStart() {
+    nameHidInterfaces("PinOne Ultra");  // first, before the host reads the descriptors
     HID.begin();
     Gamepad1.begin();
     BootKeyboard.begin();

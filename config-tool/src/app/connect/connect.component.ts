@@ -47,7 +47,7 @@ interface Connection {
   styleUrl: './connect.component.scss'
 })
 export class ConnectComponent implements OnInit, OnDestroy {
-  private version = [3, 4, 0];
+  private version = [3, 4, 1];
   private comPortDataSubscription: Subscription | null = null;
   private configSubscription: Subscription | null = null;
   private removeComPortDataListener: (() => void) | null = null;
@@ -64,7 +64,7 @@ export class ConnectComponent implements OnInit, OnDestroy {
   // true while connecting (or resetting the board to connect), which can take several seconds
   isConnecting: boolean = false;
   comPortData: ComPortData | null = null;
-  softwareVersion: string = '3.4.0';
+  softwareVersion: string = '3.4.1';
   boardVersion: string = 'N/A';
 
   constructor(private router: Router, private dialog: MatDialog, private connectionService: ConnectionService, private debugMessagesService: DebugMessagesService) {

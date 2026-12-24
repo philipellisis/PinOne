@@ -218,6 +218,8 @@ exports.restoreConfiguration = restoreConfiguration;
 const sendVDFFile = (tbSteamSettings, tbVDFFile, bleSettings) => __awaiter(void 0, void 0, void 0, function* () {
     const filePath = tbVDFFile.trim();
     const appendString = tbSteamSettings;
+    // Start of the USB entry built by the Steam config page
+    const usbMappingId = "0300d335f53900000892000000000000,PinOne Ultra,crc:35d3";
     // Check if the file exists
     if (!fs.existsSync(filePath)) {
         return false;
@@ -231,7 +233,7 @@ const sendVDFFile = (tbSteamSettings, tbVDFFile, bleSettings) => __awaiter(void 
         // Iterate through each line
         for (const line of lines) {
             // Remove any previously-injected PinOne lines (USB, BT-classic, or BLE)
-            const isOldPinOneLine = line.includes("PinOne V2") || line.includes("PinOne BLE");
+            const isOldPinOneLine = line.includes(",PinOne Ultra,crc:") || line.includes("PinOne V2") || line.includes("PinOne BLE");
             if (isOldPinOneLine && line.endsWith('"')) {
                 modifiedLines.push('"');
             }
@@ -241,9 +243,11 @@ const sendVDFFile = (tbSteamSettings, tbVDFFile, bleSettings) => __awaiter(void 
             if (line.includes("SDL_GamepadBind")) {
                 // USB entry (primary)
                 modifiedLines.push(appendString);
+                // Same mappings for firmware up to 3.4.0, which reported the name "PinOne V2"
+                modifiedLines.push(appendString.replace(usbMappingId, "03006481f53900000892000000000000,PinOne V2,crc:8164"));
                 // BT-classic entry (same mappings, different GUID crc so Steam treats
                 // it as a separate controller profile from the USB entry)
-                modifiedLines.push(appendString.replace("03006481f53900000892000000000000,PinOne V2,crc:8164", "03004751f53900000892000000000000,PinOne V2,crc:5147"));
+                modifiedLines.push(appendString.replace(usbMappingId, "03004751f53900000892000000000000,PinOne V2,crc:5147"));
                 // BLE entry — different GUID prefix and fixed button/axis layout
                 if (bleSettings) {
                     modifiedLines.push(bleSettings);
