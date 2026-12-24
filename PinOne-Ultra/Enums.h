@@ -54,6 +54,19 @@ enum eeprom {
   OUTPUT_X_MAX_TIME = 200, // max of 3 expansion boards -- 16, 32, 48
 };
 
+// Plunger and accelerometer events that press an input (see Config::eventButtons).
+// The order is the storage and transfer order, shared with the config tool.
+enum input_event {
+  EVENT_PLUNGER_LAUNCH = 0, // quick release
+  EVENT_PLUNGER_MAX = 1,    // pulled all the way out
+  EVENT_PLUNGER_MIN = 2,    // pushed all the way in
+  EVENT_TILT_UP = 3,
+  EVENT_TILT_DOWN = 4,
+  EVENT_TILT_LEFT = 5,
+  EVENT_TILT_RIGHT = 6,
+  INPUT_EVENT_COUNT = 7
+};
+
 enum accel_direction {
   BACK = 0,
   RIGHT = 1,

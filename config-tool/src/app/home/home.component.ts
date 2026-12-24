@@ -116,7 +116,13 @@ export class HomeComponent implements OnInit, OnDestroy {
       newConfig.copyValues(this.config);
 
       // Apply preset using shallow merge (preserves unlisted fields)
-      Object.assign(newConfig, preset.config);
+      // Cloned, so later edits don't change the preset itself
+      Object.assign(newConfig, structuredClone(preset.config));
+      for (const [event, input] of Object.entries(preset.events ?? {})) {
+        for (const events of newConfig.eventButtons) {
+          events[Number(event)] = input;
+        }
+      }
 
       // Update service
       this.connectionService.setConfig(newConfig);

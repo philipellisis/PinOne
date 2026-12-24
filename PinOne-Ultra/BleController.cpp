@@ -385,7 +385,7 @@ void BleController::update() {
     // affected by keyboard mode, and mode 1 falls back to gamepad for any
     // button with no keyboard mapping (processGamepadMode() below skips
     // only the buttons processKeyboardMode() is already handling), matching
-    // the wired-USB behavior in Buttons::sendActualButtonPress().
+    // the wired-USB behavior in Buttons::pressInput().
     processGamepadMode();
 
     // BLE notifications are unacknowledged at the application layer: NimBLE's
@@ -414,9 +414,10 @@ void BleController::processKeyboardMode() {
     int keyCount = 0;
 
     for (int i = 0; i < NUM_RAW_BUTTONS; i++) {
-        if (!config.processedButtonState[i]) continue;
-        uint8_t kc = config.getButtonKeyboard(i);
+        if (!config.activeButton[i]) continue;
+        uint8_t kc = config.activeKey[i];
         if (kc == 0x00 || kc == 0xFF) continue;
+        if (memchr(curKeys, kc, keyCount)) continue; // two inputs can send the same key
         if (kc >= 0xE0 && kc <= 0xE7) {
             curMod |= (1 << (kc - 0xE0));
         } else if (keyCount < 6) {
@@ -438,20 +439,20 @@ void BleController::processGamepadMode() {
     uint8_t kbdMode = _xboxMode ? 0 : config.disableButtonPressWhenKeyboardEnabled;
 
     for (int i = 0; i < NUM_RAW_BUTTONS; i++) {
-        if (!config.processedButtonState[i]) continue;
+        if (!config.activeButton[i]) continue;
 
         // Mode 1 (keyboard only): a button with a keyboard mapping is
         // handled by processKeyboardMode() instead — skip it here so it
         // isn't reported twice. A button with no mapping falls back to
-        // gamepad, matching Buttons::sendActualButtonPress() on the wired
+        // gamepad, matching Buttons::pressInput() on the wired
         // path. Mode 0/2 always include every button.
         if (kbdMode == 1) {
-            uint8_t kc = config.getButtonKeyboard(i);
+            uint8_t kc = config.activeKey[i];
             bool hasKeyMapping = (kc != 0x00 && kc != 0xFF);
             if (hasKeyMapping) continue;
         }
 
-        int slot = _buttonMap[i];
+        int slot = _buttonMap[config.activeButton[i] - 1];
         switch (slot) {
             case 1: case 2: case 3: case 4:
             case 5: case 6: case 7: case 8:

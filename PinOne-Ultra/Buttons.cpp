@@ -17,6 +17,7 @@ Buttons::Buttons()
 {
   // Initialize Button Pins
   buttonReader.init();
+  memset(pressFunction, NO_INPUT, sizeof(pressFunction));
 }
 
 void Buttons::init()
@@ -43,8 +44,9 @@ bool Buttons::checkChanged()
   {
     return true;
   }
-  if (buttonReader.update())
+  if (buttonReader.update() || eventsChanged)
   {
+    eventsChanged = false;
     config.buttonPressed = true;
     config.updateUSB = true;
     return true;
@@ -52,30 +54,54 @@ bool Buttons::checkChanged()
   return false;
 }
 
+void Buttons::setEvent(input_event event, bool active)
+{
+  if (eventActive[event] == active) return;
+  eventActive[event] = active;
+  if (active)
+  {
+    eventInput[event] = config.eventButtons[config.activeProfile][event];
+  }
+  eventsChanged = true;
+}
+
+void Buttons::clearEvents()
+{
+  for (uint8_t e = 0; e < INPUT_EVENT_COUNT; e++)
+  {
+    setEvent((input_event)e, false);
+  }
+}
+
 void Buttons::readInputs()
 {
   uint8_t buttonPushed = 2; // 1 = a press edge happened, 0 = a release edge, 2 = none
-  // read shift register values
-  if (config.buttonPressed || buttons.numberButtonsPressed > 0)
+  if (config.buttonPressed || numberButtonsPressed > 0)
   {
+    // read shift register values
+    uint32_t physical = 0;
     for (uint8_t i = 0; i < 24; i++)
     {
-      bool currentButtonState = !buttonReader.state(i);
+      if (!buttonReader.state(i)) physical |= 1UL << i;
+    }
+    if (physical & ~lastPhysical) buttonPushed = 1;
+    else if (lastPhysical & ~physical) buttonPushed = 0;
+    lastPhysical = physical;
+
+    // An input is held by its switch, by any event assigned to it, or both
+    uint32_t held = physical;
+    for (uint8_t e = 0; e < INPUT_EVENT_COUNT; e++)
+    {
+      if (eventActive[e] && eventInput[e] < 32) held |= 1UL << eventInput[e];
+    }
+
+    for (uint8_t i = 0; i < 32; i++)
+    {
+      bool currentButtonState = (held >> i) & 1;
       if (currentButtonState != config.lastButtonState[i])
       {
-
-        if (currentButtonState == 1)
-        {
-          buttonPushed = 1;
-        }
-        else if (currentButtonState == 0 && buttonPushed == 2)
-        {
-          buttonPushed = 0;
-        }
-
-        config.lastButtonState[i] = sendButtonPush(i, currentButtonState);
+        config.lastButtonState[i] = updateInput(i, currentButtonState);
       }
-
     }
   }
   // The light show state machine belongs to the output task, so hand it the edge
@@ -89,7 +115,9 @@ void Buttons::readInputs()
   }
 }
 
-bool Buttons::sendButtonPush(unsigned char i, bool currentButtonState)
+// Handles a press or release of an input. Returns the state it now has, which is still
+// pressed while a release is being debounced.
+bool Buttons::updateInput(unsigned char i, bool currentButtonState)
 {
   // Check for profile switch button press/hold
   checkProfileSwitchButton(i, currentButtonState);
@@ -97,7 +125,9 @@ bool Buttons::sendButtonPush(unsigned char i, bool currentButtonState)
   config.updateUSB = true;
 
 
-  if (config.buttonKeyDebounce[i] > 0 && currentButtonState == 0)
+  // only the physical buttons have a debounce setting
+  const bool debounced = i < 24 && config.buttonKeyDebounce[i] > 0;
+  if (debounced && currentButtonState == 0)
   {
     if (config.buttonKeyDebounce[i] < config.buttonDebounceCounter)
     {
@@ -110,38 +140,18 @@ bool Buttons::sendButtonPush(unsigned char i, bool currentButtonState)
       numberButtonsPressed--;
     }
   }
-  else if (config.buttonKeyDebounce[i] > 0 && currentButtonState == 1)
+  else if (debounced && currentButtonState == 1)
   {
     numberButtonsPressed++;
   }
 
-  // Handle shifted buttons (optimize common conditions)
-  if (config.shiftButton < 24 && i > 3 && i < 12) {
-    bool shiftPressed = config.lastButtonState[config.shiftButton] == 1;
-
-    if (!currentButtonState && config.lastButtonState[i + 20] == 1 && !shiftPressed) {
-      // Logic for turning the shifted button off if the shift button is released
-      sendActualButtonPress(i + 20, currentButtonState);
-      config.lastButtonState[i + 20] = currentButtonState;
-    }
-
-    if (shiftPressed) {
-      // Logic for turning the shifted button on if the shift button is depressed
-      buttonOffset = i + 20;
-      config.lastButtonState[buttonOffset] = currentButtonState;
-      sendActualButtonPress(buttonOffset, currentButtonState);
-
-      if (!currentButtonState) {
-        sendActualButtonPress(i, currentButtonState);
-        sendActualButtonPress(buttonOffset, currentButtonState);
-      }
-    } else {
-      buttonOffset = i;
-      sendActualButtonPress(buttonOffset, currentButtonState);
-    }
-  } else {
-    buttonOffset = i;
-    sendActualButtonPress(buttonOffset, currentButtonState);
+  if (currentButtonState)
+  {
+    pressInput(i);
+  }
+  else
+  {
+    releaseInput(i);
   }
 
   // trigger solenoid or IR command if needed
@@ -174,83 +184,134 @@ bool Buttons::isButtonLocked(unsigned char button)
   return ((config.buttonLockAllowedMask >> button) & 1) == 0;
 }
 
-void Buttons::sendActualButtonPress(unsigned char buttonOffset, bool currentButtonState)
+// True when the shift button is held and this input does something else while it is
+bool Buttons::shiftHeldFor(unsigned char i) const
+{
+  return config.shiftButton < 24 && i != config.shiftButton &&
+         config.shiftRemap[i] > 0 && config.lastButtonState[config.shiftButton];
+}
+
+// Runs the function of the night mode or button lock button. Returns false when the
+// input has neither, so it is an ordinary button.
+bool Buttons::specialFunction(unsigned char input, bool pressed)
 {
   // night mode
   // mod 32 so that the button number is always between 0 and 31
-  if (config.nightModeButton < 64 && buttonOffset == config.nightModeButton % 32)
+  if (config.nightModeButton < 64 && input == config.nightModeButton % 32)
   {
-
     if (config.nightModeButton < 32)
     {
-      config.nightMode = currentButtonState;
+      config.nightMode = pressed;
     }
-    else
+    else if (pressed)
     {
-      if (currentButtonState == 1)
-      {
-        config.nightMode = !config.nightMode;
-      }
+      config.nightMode = !config.nightMode;
     }
-    // Don't process this button as a joystick/keyboard press
-    return;
+    return true;
   }
 
   // button lock toggle (same encoding as night mode)
-  if (config.buttonLockButton < 64 && buttonOffset == config.buttonLockButton % 32)
+  if (config.buttonLockButton < 64 && input == config.buttonLockButton % 32)
   {
     if (config.buttonLockButton < 32)
     {
-      config.buttonLockActive = currentButtonState;
+      config.buttonLockActive = pressed;
     }
-    else if (currentButtonState == 1)
+    else if (pressed)
     {
       config.buttonLockActive = !config.buttonLockActive;
     }
+    return true;
+  }
+  return false;
+}
+
+void Buttons::pressInput(unsigned char i)
+{
+  const bool shifted = shiftHeldFor(i);
+  unsigned char button = shifted ? config.shiftRemap[i] : config.buttonRemap[i];
+  unsigned char key = shifted ? config.shiftKeyboard[config.activeProfile][i]
+                              : config.profileKeyboard(config.activeProfile)[i];
+  shiftedPress[i] = shifted;
+
+  // Night mode and button lock belong to an input. A shifted press has left its own
+  // input's function behind, but one that sends 25-32 runs the function of that input:
+  // they have no switch of their own, so shift is how a button reaches them.
+  unsigned char function = i;
+  if (shifted)
+  {
+    function = button > 24 ? button - 1 : NO_INPUT;
+  }
+  if (function != NO_INPUT && specialFunction(function, true))
+  {
+    // Don't process this button as a joystick/keyboard press
+    pressFunction[i] = function;
     return;
   }
 
-  // While locked, swallow presses of buttons that aren't in the allowed set.
-  // Releases still go through so nothing gets stuck down when the lock engages.
-  if (currentButtonState == 1 && isButtonLocked(buttonOffset))
+  // While locked, swallow presses of buttons that aren't in the allowed set
+  if (isButtonLocked(function != NO_INPUT ? function : i))
   {
     return;
   }
 
-  unsigned char keyCode = config.getButtonKeyboard(config.buttonRemap[buttonOffset] - 1);
-  bool hasKeyMapping = keyCode > 0;
-  unsigned char keyboardMode = config.disableButtonPressWhenKeyboardEnabled;
+  config.activeButton[i] = button;
+  config.activeKey[i] = key;
 
-  // Mode 1 or 2: send the keyboard key (if one is mapped)
-  if (hasKeyMapping && (keyboardMode == 1 || keyboardMode == 2))
+  // Mode 1 or 2: send the keyboard key (if one is mapped). Mode 0 always sends gamepad,
+  // mode 2 always sends gamepad in addition to keyboard, and mode 1 falls back to
+  // gamepad when there's no keyboard mapping
+  const unsigned char keyboardMode = config.disableButtonPressWhenKeyboardEnabled;
+  if (key > 0 && (keyboardMode == 1 || keyboardMode == 2))
   {
-    processKeyboardAction(keyCode, currentButtonState == 1);
+    processKeyboardAction(key, true);
+  }
+  if (keyboardMode == 0 || keyboardMode == 2 || key == 0)
+  {
+    Gamepad1.press(button);
+  }
+}
+
+// Releases what the press sent, whatever shift, the profile or the lock are now
+void Buttons::releaseInput(unsigned char i)
+{
+  if (pressFunction[i] != NO_INPUT)
+  {
+    specialFunction(pressFunction[i], false);
+    pressFunction[i] = NO_INPUT;
   }
 
-  // Mode 0 always sends gamepad, mode 2 always sends gamepad in addition to keyboard,
-  // and mode 1 falls back to gamepad when there's no keyboard mapping
-  if (keyboardMode == 0 || keyboardMode == 2 || !hasKeyMapping)
-  {
-    if (currentButtonState == 1)
-    {
-      Gamepad1.press(config.buttonRemap[buttonOffset]);
-    }
-    else
-    {
-      Gamepad1.release(config.buttonRemap[buttonOffset]);
-    }
-  }
+  const unsigned char button = config.activeButton[i];
+  const unsigned char key = config.activeKey[i];
+  config.activeButton[i] = 0;
+  config.activeKey[i] = 0;
+  if (button == 0) return; // the press was swallowed
 
-  // Update processed button state array for BLE controller
-  // This represents the final button state after all shift logic processing
-  config.processedButtonState[config.buttonRemap[buttonOffset] -1] = currentButtonState;
+  // Several inputs can send the same button or key: keep it down while another one does
+  const bool keyOnly = config.disableButtonPressWhenKeyboardEnabled == 1;
+  bool buttonHeld = false;
+  bool keyHeld = false;
+  for (uint8_t j = 0; j < 32; j++)
+  {
+    if (config.activeButton[j] == 0) continue;
+    if (config.activeButton[j] == button && !(keyOnly && config.activeKey[j] > 0)) buttonHeld = true;
+    if (config.activeKey[j] == key) keyHeld = true;
+  }
+  if (key > 0 && !keyHeld)
+  {
+    processKeyboardAction(key, false);
+  }
+  if (!buttonHeld)
+  {
+    Gamepad1.release(button);
+  }
 }
 
 // The gamepad / keyboard reports are built from press and release events. Each release
-// has to find the same button the press set (the remap, the shift button and profile
-// changes all move it), and a release that goes wrong used to leave the bit set in the
+// has to find the same button the press set (see releaseInput()), and one that goes wrong,
+// for example because the settings changed in between, would leave the bit set in the
 // report for good, while the config tool, which shows the real button state, saw nothing
-// pressed. Once every physical button has been up for a moment the reports are cleared.
+// pressed. Once every input has been up for a moment the reports are cleared.
 void Buttons::reconcile()
 {
   for (uint8_t i = 0; i < 32; i++)
@@ -280,7 +341,9 @@ void Buttons::reconcile()
   fixed |= SingleConsumer.releaseAll();
   for (uint8_t i = 0; i < 32; i++)
   {
-    config.processedButtonState[i] = 0;
+    config.activeButton[i] = 0;
+    config.activeKey[i] = 0;
+    pressFunction[i] = NO_INPUT;
   }
   if (fixed)
   {
@@ -290,10 +353,19 @@ void Buttons::reconcile()
 
 void Buttons::sendButtonState()
 {
+  // Inputs 25-32 have no switch: besides events, show them while a shifted press sends them
+  uint32_t shiftedTo = 0;
+  for (uint8_t i = 0; i < 32; i++)
+  {
+    if (config.lastButtonState[i] && shiftedPress[i] && config.shiftRemap[i] > 24)
+    {
+      shiftedTo |= 1UL << (config.shiftRemap[i] - 1);
+    }
+  }
   ConfigOut.print(F("B,"));
   for (uint8_t i = 0; i < 32; i++)
   {
-    ConfigOut.print(config.lastButtonState[i]);
+    ConfigOut.print(config.lastButtonState[i] || ((shiftedTo >> i) & 1));
     ConfigOut.print(F(","));
   }
   // 33rd value: button lock state
@@ -342,12 +414,7 @@ void Buttons::checkProfileSwitchButton(unsigned char buttonIndex, bool currentBu
 }
 
 void Buttons::switchProfile() {
-  // Release the switch button's current mapping before changing profiles so a key
-  // held across the switch doesn't get stuck down under the old profile's mapping.
-  unsigned char oldKeyCode = config.getButtonKeyboard(config.buttonRemap[config.profileSwitchButton] - 1);
-  if (oldKeyCode > 0) processKeyboardAction(oldKeyCode, false);
-  Gamepad1.release(config.buttonRemap[config.profileSwitchButton]);
-
+  // Anything held now releases what it pressed under the old profile (see releaseInput())
   config.activeProfile = (config.activeProfile + 1) % (config.profileCount + 1);
   notifyProfileChange(config.activeProfile);
 }

@@ -208,37 +208,10 @@
         </mat-select>
       </mat-form-field>
 
-      <!-- Tilt Button Up -->
-      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting up">
-        <mat-label>Tilt Button Up</mat-label>
-        <mat-select [(value)]="tiltButtonUp" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
-          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Tilt Button Down -->
-      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting down">
-        <mat-label>Tilt Button Down</mat-label>
-        <mat-select [(value)]="tiltButtonDown" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
-          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Tilt Button Left -->
-      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting left">
-        <mat-label>Tilt Button Left</mat-label>
-        <mat-select [(value)]="tiltButtonLeft" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
-          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Tilt Button Right -->
-      <mat-form-field appearance="fill" matTooltip="Button to trigger when tilting right">
-        <mat-label>Tilt Button Right</mat-label>
-        <mat-select [(value)]="tiltButtonRight" (selectionChange)="updateConfig()" [disabled]="!tiltButtonEnabled">
-          <mat-option *ngFor="let num of tiltDirectionButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
-        </mat-select>
-      </mat-form-field>
+      <div class="tilt-assignments" matTooltip="Which button each tilt direction presses is set on the Inputs page, in the options of the input it should press">
+        <div>Tilt buttons: <strong>{{ tiltAssignments }}</strong></div>
+        <a routerLink="/inputs">Set them on the Inputs page</a>
+      </div>
 
     </div>
 
@@ -255,13 +228,6 @@
         matTooltip="Select this option if the PinOne board is mounted vertically in the cabinet to use the Z axis for movement">
         <mat-label>Mounted on Side</mat-label>
         <mat-slide-toggle [(ngModel)]="mountedOnSide" (change)="updateOrientation()">
-        </mat-slide-toggle>
-      </div>
-
-      <div class="checkbox-container"
-        matTooltip="Enable or disable the tilt button functionality">
-        <mat-label>Tilt Enabled</mat-label>
-        <mat-slide-toggle [(ngModel)]="tiltButtonEnabled" (change)="updateConfig()">
         </mat-slide-toggle>
       </div>
     </div>
@@ -359,18 +325,6 @@
   <div *ngIf="previewWaitingForSave" class="tilt-warning">
     <mat-icon>info</mat-icon>
     <span>"Mounted on Side" takes effect on the board when saved, so the live position above is still using the saved setting. All other orientation changes are shown live.</span>
-  </div>
-
-  <!-- Warning Message for Incomplete Tilt Configuration -->
-  <div *ngIf="isTiltConfigurationIncomplete" class="tilt-warning">
-    <mat-icon>warning</mat-icon>
-    <span>Warning: All four tilt direction buttons (Up, Down, Left, Right) must be populated when tilt is enabled.</span>
-  </div>
-
-  <!-- Warning Message for Tilt Buttons Conflicting with Other Features -->
-  <div *ngFor="let message of tiltButtonConflicts" class="tilt-warning conflict-warning">
-    <mat-icon>error</mat-icon>
-    <span>{{ message }}</span>
   </div>
 
 </mat-card>

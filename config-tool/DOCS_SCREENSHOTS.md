@@ -73,6 +73,7 @@ exists, the PNGs go to `docs-screenshots/` in this folder, which git ignores.
 | `mainWindowConnected.png` | Configuring/index | Home page after connecting |
 | `accelerometer.png` | accelerometer | Whole page, with Soft Limit and Velocity Output turned on |
 | `buttons.png` | inputs | Whole Inputs page, including all 32 inputs |
+| `input-options.png` | inputs | The options dialog of one input |
 | `inputs-gamepad-axes.png` | inputs | The Gamepad Axes card |
 | `Outputs.png` | outputs | Top of the Outputs page |
 | `plunger.png` | plunger | Whole page |

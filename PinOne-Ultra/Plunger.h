@@ -24,8 +24,7 @@ class Plunger {
     float plungerScaleFactor;
     int16_t adjustedValue;
     int16_t reportedValue = 0;
-    uint8_t buttonState;
-    uint8_t buttonState2;
+    uint32_t launchStart = 0;
     int16_t priorValue = 0;
     float truePriorValue = 0;
     uint32_t restingStartTime;
@@ -36,7 +35,6 @@ class Plunger {
     int8_t plungerDataCounter = 0;
     int16_t getDelayedPlungerValue(int16_t sensorValue, uint32_t currentTime);
     int16_t currentPlungerMax = 0;
-    void updateButtonState(uint8_t& buttonState, bool condition, bool pressed);
     void updateGamepadAxis(int16_t value, bool forceUpdate = false);
 
     // Velocity output (see measureVelocity)

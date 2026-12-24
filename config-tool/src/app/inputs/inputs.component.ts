@@ -4,17 +4,15 @@ import { Subscription } from 'rxjs';
 import { ADMIN } from '../shared/models';
 import { ChangeDetectorRef } from '@angular/core';
 import { BoardConfiguration } from '../shared/board-configuration';
-import { getActiveFeatureButtons } from '../shared/button-conflicts';
+import { InputPill, PHYSICAL_INPUT_COUNT, getInputPills } from '../shared/input-features';
 import { USB_AXIS_OPTIONS, getUsbAxisConflicts } from '../shared/axis-conflicts';
 import { MatDialog } from '@angular/material/dialog';
+import { InputOptionsDialogComponent, InputOptionsDialogData } from '../input-options-dialog/input-options-dialog.component';
 import { NameEditDialogComponent } from '../name-edit-dialog/name-edit-dialog.component';
 declare const window: any; 
 interface InputData {
   toggleState: boolean,
-  keyboardButton: number,
-  debounce: boolean,
-  id: number,
-  remap: number,
+  pills: InputPill[],
   mappingLabel: string
 }
 @Component({
@@ -26,7 +24,7 @@ interface InputData {
 
 export class InputsComponent implements OnInit, OnDestroy {
   debounceOptions: number[] = Array.from({ length: 256 }, (_, i) => i);
-  buttonOptions: number[] = [0, 1, 2, 3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  shiftButtonOptions: number[] = Array.from({ length: PHYSICAL_INPUT_COUNT }, (_, i) => i);
   allButtonOptions: number[] = Array.from({ length: 32 }, (_, i) => i);
   config: BoardConfiguration | null = null;
   private configSubscription: Subscription | null = null;
@@ -103,10 +101,7 @@ export class InputsComponent implements OnInit, OnDestroy {
     for (let i = 0; i < 32; i++) {
       this.inputs.push({
         toggleState: false,
-        keyboardButton: 0,
-        debounce: false,
-        id: 0,
-        remap: i,
+        pills: [],
         mappingLabel: `Input ${i + 1}`  // Will be updated when config loads
       });
     }
@@ -130,17 +125,10 @@ export class InputsComponent implements OnInit, OnDestroy {
           this.editingProfile = 0;
         }
 
-        const keyboardArray = this.getProfileKeyboardArray(this.editingProfile);
         for (let i = 0; i < 32; i++) {
-          this.inputs[i].keyboardButton = keyboardArray[i];
-          this.inputs[i].id = i + 1;
-          this.inputs[i].toggleState = false;
-          if (i < 24) {
-            this.inputs[i].debounce = Boolean(this.config.buttonKeyDebounce[i]);
-          }
-          this.inputs[i].remap = this.config.buttonRemap[i];
           this.inputs[i].mappingLabel = this.getInputName(i);
         }
+        this.refreshPills();
         this.debounceTime = this.config.buttonDebounceCounter;
         this.keyboardMode = BoardConfiguration.normalizeKeyboardMode(this.config.disableButtonPressWhenKeyboardEnabled);
         this.shiftButton = this.config.shiftButton;
@@ -195,27 +183,23 @@ export class InputsComponent implements OnInit, OnDestroy {
 
 
 
-  onDebounceChange(index: number, value: boolean) {
-    this.inputs[index].debounce = value;
-    if (this.config) {
-      this.config.buttonKeyDebounce[index] = value ? 1 : 0;
-      this.connectionService.setConfig(this.config);
+  private refreshPills(): void {
+    if (!this.config) return;
+    for (let i = 0; i < 32; i++) {
+      this.inputs[i].pills = getInputPills(this.config, i, this.editingProfile);
     }
   }
 
-  onRemapChange(index: number, value: number) {
-    this.inputs[index].remap = value;
-    if (this.config) {
-      this.config.buttonRemap[index] = value;
-      this.connectionService.setConfig(this.config);
-    }
-  }
-  onKeyboardMappingChange(index: number, value: number) {
-    this.inputs[index].keyboardButton = value;
-    if (this.config) {
-      this.getProfileKeyboardArray(this.editingProfile)[index] = value;
-      this.connectionService.setConfig(this.config);
-    }
+  onOpenOptions(index: number): void {
+    if (!this.config) return;
+    const data: InputOptionsDialogData = {
+      config: this.config,
+      input: index,
+      name: this.getInputName(index),
+      profile: this.editingProfile,
+      profileLabel: this.profileCount > 0 ? this.profileEditOptions[this.editingProfile].label : ''
+    };
+    this.dialog.open(InputOptionsDialogComponent, { width: '600px', maxWidth: '95vw', autoFocus: 'dialog', data });
   }
 
   updateConfig(): void {
@@ -259,19 +243,16 @@ export class InputsComponent implements OnInit, OnDestroy {
       && !this.buttonLockAllowed.includes(index);
   }
 
-  // Returns the config's keyboard-mapping array for the given profile (0 = default).
-  getProfileKeyboardArray(profileIndex: number): number[] {
-    if (!this.config) return [];
-    switch (profileIndex) {
-      case 1: return this.config.buttonKeyboardProfile2;
-      case 2: return this.config.buttonKeyboardProfile3;
-      case 3: return this.config.buttonKeyboardProfile4;
-      default: return this.config.buttonKeys;
-    }
-  }
-
   onProfileCountChange(): void {
     if (!this.config) return;
+    // A profile that is turned on starts with the default profile's plunger and tilt
+    // events, unless it already has its own
+    const unset = BoardConfiguration.defaultEventButtons().join();
+    for (let p = this.config.profileCount + 1; p <= this.profileCount; p++) {
+      if (this.config.eventButtons[p].join() === unset) {
+        this.config.eventButtons[p] = [...this.config.eventButtons[0]];
+      }
+    }
     this.config.profileCount = this.profileCount;
     this.rebuildProfileEditOptions();
     if (this.editingProfile > this.profileCount) {
@@ -292,15 +273,12 @@ export class InputsComponent implements OnInit, OnDestroy {
     this.connectionService.setConfig(this.config);
   }
 
-  // Switches which profile's keyboard mapping/notification settings are shown for editing.
+  // Switches which profile's inputs and notification settings are shown for editing.
   // Doesn't touch the board's runtime active profile.
   onEditingProfileChange(profileIndex: number): void {
     this.editingProfile = profileIndex;
     if (!this.config) return;
-    const keyboardArray = this.getProfileKeyboardArray(this.editingProfile);
-    for (let i = 0; i < 32; i++) {
-      this.inputs[i].keyboardButton = keyboardArray[i];
-    }
+    this.refreshPills();
     this.loadProfileNotifySettings();
     this.cdr.detectChanges();
   }
@@ -336,17 +314,6 @@ export class InputsComponent implements OnInit, OnDestroy {
       return this.config.inputNames[index];
     }
     return `Input ${index + 1}`;
-  }
-
-  // Buttons assigned to accelerometer tilt, plunger launch, night mode, or the IR trigger
-  // are consumed by those features and will not behave like a normal button press during gameplay.
-  getButtonConflicts(index: number): string[] {
-    if (!this.config) {
-      return [];
-    }
-    return getActiveFeatureButtons(this.config)
-      .filter(entry => entry.button === index)
-      .map(entry => entry.feature);
   }
 
   onEditInputName(index: number): void {

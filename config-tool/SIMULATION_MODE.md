@@ -85,7 +85,7 @@ The simulated board answers the admin commands with the same messages as the cur
 | ACCEL | `A,<x>,<y>,<reportedX>,<reportedY>,<mountedOnSide>` | 20Hz, a gentle ~0.5 Hz wobble just past the default dead zone |
 | BUTTONS | `B,<32 buttons>,<lock>` | 20Hz, presses one of buttons 1-4 every few seconds |
 | OUTPUTS | `O,<63 outputs>,<night mode>` | 10Hz, reflects values set with `setOutputValue` |
-| SEND_CONFIG | `C,<643 values>,E` | The default configuration, see below |
+| SEND_CONFIG | `C,<831 values>,E` | The default configuration, see below |
 | GET_VERSION | `V,x.y.z` | The version in `package.json` |
 | WIFI_STATUS | `W,state,ip0,ip1,ip2,ip3,rssi,artnet,otherUniverse` | Disabled until a config with Wi-Fi on is saved, then connected at 192.168.1.50 and receiving ArtNet |
 | SAVE_CONFIG / config sent | `R,S` | Config saved |
@@ -222,7 +222,7 @@ Update rates match real hardware:
 - Look for simulation log messages in console
 
 ### Configuration errors
-- The tool expects 643 config values followed by `E`
+- The tool expects 831 config values followed by `E`
 - Check console for error messages
 - Verify configuration ends with marker byte (42 or 'E')
 

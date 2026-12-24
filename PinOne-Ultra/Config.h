@@ -1,10 +1,14 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 #include <Arduino.h>
+#include "Enums.h"
 
 // Number of selectable gamepad axes (see usbNudgeXAxis / bleNudgeXAxis below)
 #define USB_AXIS_COUNT 5
 #define BLE_AXIS_COUNT 4
+
+// The default input profile plus up to three more
+#define PROFILE_COUNT 4
 
 // Reported to the config tool and over Bluetooth
 #define FIRMWARE_VERSION "4.0.0"
@@ -71,19 +75,13 @@ class Config {
     int accelerometerTiltY = 250;
     int accelerometerMax = 280;
     int accelerometerMaxY = 280;
-    unsigned char plungerButtonPush = 0;
 
     unsigned char plungerAverageRead = 10;
     unsigned char nightModeButton = 14;
-    unsigned char plungerLaunchButton = 23;
-    // 23 = accelerometer tilt buttons enabled, 24 = disabled
-    unsigned char tiltButton = 24;
+    // Input (0-23) that acts as the shift button, 24 and up = none. While it is held,
+    // inputs with a shifted action (shiftRemap below) send that instead of their own.
+    // The shift button still sends its own press.
     unsigned char shiftButton = 2;
-
-    unsigned char tiltButtonUp = 9;
-    unsigned char tiltButtonDown = 10;
-    unsigned char tiltButtonLeft = 11;
-    unsigned char tiltButtonRight = 12;
 
     // Button lock: ignores every button except those set in buttonLockAllowedMask
     // (bit n = button n+1) so a bump can't exit a game. Encoded like nightModeButton:
@@ -166,16 +164,34 @@ class Config {
 
     unsigned char lightShowState = 1;
 
-    unsigned char buttonKeyboard[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    // What each input (0-31) sends. Inputs 0-23 are the physical buttons; 24-31 have no
+    // switch and are only pressed by plunger and tilt events. buttonRemap is the gamepad
+    // button (1-32), buttonKeyboard the keyboard key (0 = none), both by input.
+    unsigned char buttonKeyboard[32] = {0};
     unsigned char buttonRemap[32] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32};
 
+    // What each input sends while the shift button is held: gamepad button (1-32), or
+    // 0 = no shifted action, it does the same as without shift. The keyboard key
+    // (0 = none) is per profile. By default inputs 5-12 become buttons 25-32.
+    unsigned char shiftRemap[32] = {0,0,0,0,25,26,27,28,29,30,31,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    unsigned char shiftKeyboard[PROFILE_COUNT][32] = {};
+
+    // Input (0-31) each plunger / tilt event presses, per profile, indexed by
+    // input_event. 32 and up = the event does nothing.
+    unsigned char eventButtons[PROFILE_COUNT][INPUT_EVENT_COUNT] = {
+      {23,255,255,255,255,255,255},
+      {23,255,255,255,255,255,255},
+      {23,255,255,255,255,255,255},
+      {23,255,255,255,255,255,255}
+    };
+
     // Input profiles: profile 0 always uses buttonKeyboard[] above. Profiles 1-3 are
-    // alternate keyboard maps selected by holding profileSwitchButton - only the
-    // keyboard mapping changes between profiles; buttonRemap/buttonKeyDebounce stay
-    // shared/global across all profiles.
-    unsigned char buttonKeyboardProfile2[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-    unsigned char buttonKeyboardProfile3[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-    unsigned char buttonKeyboardProfile4[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    // alternates selected with profileSwitchButton. The keyboard keys (normal and
+    // shifted) and the plunger / tilt events change between profiles; the gamepad
+    // button numbers, shift button and debounce are shared by all of them.
+    unsigned char buttonKeyboardProfile2[32] = {0};
+    unsigned char buttonKeyboardProfile3[32] = {0};
+    unsigned char buttonKeyboardProfile4[32] = {0};
     // Number of additional profiles enabled beyond the default (0-3). 0 disables profile switching.
     unsigned char profileCount = 0;
     // 0-based button index that triggers profile switching (default: button 9, index 8).
@@ -190,17 +206,23 @@ class Config {
     // Currently active profile (0-3). Not persisted; always starts at 0 (default) on boot.
     unsigned char activeProfile = 0;
 
-    unsigned char getButtonKeyboard(unsigned char keyIndex) const {
-      switch (activeProfile) {
-        case 1: return buttonKeyboardProfile2[keyIndex];
-        case 2: return buttonKeyboardProfile3[keyIndex];
-        case 3: return buttonKeyboardProfile4[keyIndex];
-        default: return buttonKeyboard[keyIndex];
+    // Keyboard keys of a profile, by input
+    unsigned char* profileKeyboard(unsigned char profile) {
+      switch (profile) {
+        case 1: return buttonKeyboardProfile2;
+        case 2: return buttonKeyboardProfile3;
+        case 3: return buttonKeyboardProfile4;
+        default: return buttonKeyboard;
       }
     }
     unsigned char buttonKeyDebounce[24] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
     bool lastButtonState[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-    bool processedButtonState[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    // What each held input is sending right now, after shift, profile and button lock:
+    // gamepad button (1-32, 0 = nothing) and keyboard key (0 = none). Set on the press
+    // and kept until the release, so changing shift or profile in between can't leave
+    // anything stuck. Bluetooth and XInput build their reports from these.
+    unsigned char activeButton[32] = {0};
+    unsigned char activeKey[32] = {0};
     unsigned char buttonDebounceCounter = 0;
     bool plungerMoving = false;
     long restingStateMax = 160;
@@ -265,10 +287,12 @@ class Config {
 
   private:
     // must match the size of toConfigBytes() in the config tool; the last byte is the end marker
-    static const uint16_t CONFIG_TRANSFER_SIZE = 717;
+    static const uint16_t CONFIG_TRANSFER_SIZE = 905;
     static const unsigned char CONFIG_END_MARKER = 42;
     unsigned char configTransfer[CONFIG_TRANSFER_SIZE];
     uint16_t configTransferPos = 0;
+    void migrateInputs(const unsigned char (&legacyEvents)[INPUT_EVENT_COUNT]);
+    void sanitizeInputs();
     unsigned char serialRead();
     unsigned char blockRead();
     void printError();

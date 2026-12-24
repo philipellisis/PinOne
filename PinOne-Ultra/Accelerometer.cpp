@@ -289,42 +289,36 @@ int16_t Accelerometer::softLimit(int16_t value, int limit) const {
   return clampToInt16(value < 0 ? -limited : limited);
 }
 
+// Presses the input assigned to the direction of a tilt (see Config::eventButtons). One
+// direction at a time, until the reading is back inside both thresholds.
 void Accelerometer::processTiltButton() {
-  // 23 = tilt buttons enabled (the config tool writes 24 when disabled). Anything
-  // else must leave the buttons alone: the tilt release below would otherwise cut
-  // off real presses of buttons that share the tilt assignments.
-  if (config.tiltButton != 23 || config.tiltButtonRight >=32 || config.tiltButtonLeft >= 32 || config.tiltButtonUp >= 32 || config.tiltButtonDown >= 32) return;
-
   if (tiltSuppressTime > 0) {
     tiltSuppressTime--;
     return;
   }
 
   bool tiltThresholdExceeded = (abs(xValue) > config.accelerometerTilt || abs(yValue) > config.accelerometerTiltY);
-  uint8_t currentTiltState = config.lastButtonState[config.tiltButtonRight] ||
-                            config.lastButtonState[config.tiltButtonLeft] ||
-                            config.lastButtonState[config.tiltButtonUp] ||
-                            config.lastButtonState[config.tiltButtonDown];
+  if (tiltThresholdExceeded == tiltActive) return;
+  tiltActive = tiltThresholdExceeded;
 
-  if (currentTiltState == 0 && tiltThresholdExceeded) {
+  if (tiltActive) {
     if (xValue > config.accelerometerTilt) {
-      config.lastButtonState[config.tiltButtonRight] = buttons.sendButtonPush(config.tiltButtonRight, 1);
+      buttons.setEvent(EVENT_TILT_RIGHT, true);
     }
     else if (xValue < -config.accelerometerTilt) {
-      config.lastButtonState[config.tiltButtonLeft] = buttons.sendButtonPush(config.tiltButtonLeft, 1);
+      buttons.setEvent(EVENT_TILT_LEFT, true);
     }
     else if (yValue > config.accelerometerTiltY) {
-      config.lastButtonState[config.tiltButtonUp] = buttons.sendButtonPush(config.tiltButtonUp, 1);
+      buttons.setEvent(EVENT_TILT_UP, true);
     }
-    else if (yValue < -config.accelerometerTiltY) {
-      config.lastButtonState[config.tiltButtonDown] = buttons.sendButtonPush(config.tiltButtonDown, 1);
+    else {
+      buttons.setEvent(EVENT_TILT_DOWN, true);
     }
-
-  } else if (currentTiltState == 1 && !tiltThresholdExceeded) {
-    config.lastButtonState[config.tiltButtonRight] = buttons.sendButtonPush(config.tiltButtonRight, 0);
-    config.lastButtonState[config.tiltButtonLeft] = buttons.sendButtonPush(config.tiltButtonLeft, 0);
-    config.lastButtonState[config.tiltButtonUp] = buttons.sendButtonPush(config.tiltButtonUp, 0);
-    config.lastButtonState[config.tiltButtonDown] = buttons.sendButtonPush(config.tiltButtonDown, 0);
+  } else {
+    buttons.setEvent(EVENT_TILT_RIGHT, false);
+    buttons.setEvent(EVENT_TILT_LEFT, false);
+    buttons.setEvent(EVENT_TILT_UP, false);
+    buttons.setEvent(EVENT_TILT_DOWN, false);
     tiltSuppressTime = config.tiltSuppress;
   }
 }

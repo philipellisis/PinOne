@@ -1,0 +1,53 @@
+section {
+  margin-bottom: 20px;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+
+  mat-form-field {
+    flex: 1 1 200px;
+  }
+}
+
+// The prebuilt dark theme in angular.json sets a light label color that is unreadable in
+// the light theme; the extra classes are needed to outrank its rule
+.toggle .mat-mdc-slide-toggle {
+  --mat-switch-label-text-color: currentColor;
+}
+
+.toggle {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0;
+
+  .note {
+    margin-left: 64px; // under the toggle's label
+  }
+}
+
+.note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.toggle .note {
+  margin-bottom: 0;
+}
+
+.warning {
+  padding: 8px 12px;
+  border-left: 3px solid #ffa000;
+  opacity: 1;
+}

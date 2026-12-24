@@ -1,4 +1,4 @@
-import { BoardConfiguration } from '../shared/board-configuration';
+import { BoardConfiguration, InputEvent, NO_INPUT } from '../shared/board-configuration';
 
 /**
  * Represents a configuration preset that can be applied to the board.
@@ -20,6 +20,9 @@ export interface ConfigurationPreset {
 
   /** Partial board configuration - only specified fields will be applied */
   config: Partial<BoardConfiguration>;
+
+  /** Input (0-31) each listed plunger / tilt event presses, set in every input profile */
+  events?: { [event in InputEvent]?: number };
 }
 
 /**
@@ -38,14 +41,15 @@ export const CONFIGURATION_PRESETS: ConfigurationPreset[] = [
     name: 'Meta Quest Mappings',
     description: 'Keyboard bindings that work with Pinball FX on Meta Quest devices.',
     icon: 'keyboard',
+    events: {
+      [InputEvent.TILT_UP]: 25,
+      [InputEvent.TILT_DOWN]: 24,
+      [InputEvent.TILT_LEFT]: 26,
+      [InputEvent.TILT_RIGHT]: 27
+    },
     config: {
-      "tiltButton": 23,
       "shiftButton": 24,
       "tiltSuppression": 250,
-      "tiltButtonUp": 25,
-      "tiltButtonDown": 24,
-      "tiltButtonLeft": 26,
-      "tiltButtonRight": 27,
       "buttonKeys": [
         35,
         34,
@@ -121,14 +125,15 @@ export const CONFIGURATION_PRESETS: ConfigurationPreset[] = [
     name: 'VPX Keyboard Mappings',
     description: 'Keyboard bindings that work with VPX',
     icon: 'keyboard',
+    events: {
+      [InputEvent.TILT_UP]: 24,
+      [InputEvent.TILT_DOWN]: 24,
+      [InputEvent.TILT_LEFT]: 24,
+      [InputEvent.TILT_RIGHT]: 24
+    },
     config: {
-      "tiltButton": 23,
       "shiftButton": 24,
       "tiltSuppression": 250,
-      "tiltButtonUp": 24,
-      "tiltButtonDown": 24,
-      "tiltButtonLeft": 24,
-      "tiltButtonRight": 24,
       "buttonKeys": [
         229,
         230,
@@ -204,6 +209,15 @@ export const CONFIGURATION_PRESETS: ConfigurationPreset[] = [
         name: 'Mini Machine Default Settings',
         description: 'Accelerometer and button mappings optimized for the Mini Machine pinball controller.',
         icon: 'videogame_asset',
+    events: {
+      [InputEvent.PLUNGER_LAUNCH]: 15,
+      [InputEvent.PLUNGER_MAX]: NO_INPUT,
+      [InputEvent.PLUNGER_MIN]: NO_INPUT,
+      [InputEvent.TILT_UP]: 25,
+      [InputEvent.TILT_DOWN]: 24,
+      [InputEvent.TILT_LEFT]: 26,
+      [InputEvent.TILT_RIGHT]: 27
+    },
         config: {
     "toySpecialOption": [
       1,
@@ -483,15 +497,12 @@ export const CONFIGURATION_PRESETS: ConfigurationPreset[] = [
     "accelerometer": true,
     "accelerometerMultiplier": 0,
     "accelerometerDeadZone": 975,
-    "buttonOption": 0,
     "accelerometerTilt": 1200,
     "accelerometerMax": 5000,
     "accelerometerTiltY": 2200,
     "accelerometerMaxY": 5000,
     "plungerAverageRead": 10,
     "nightModeButton": 65,
-    "plungerLaunchButton": 15,
-    "tiltButton": 23,
     "shiftButton": 24,
   "buttonKeys": [
     0,
@@ -600,10 +611,6 @@ export const CONFIGURATION_PRESETS: ConfigurationPreset[] = [
       31,
       32
     ],
-    "tiltButtonUp": 25,
-    "tiltButtonDown": 24,
-    "tiltButtonLeft": 26,
-    "tiltButtonRight": 27,
     "irOutputPin": 255,
     "irProtocol": 255,
     "irCode": 4294967295,

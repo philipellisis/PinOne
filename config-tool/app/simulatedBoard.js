@@ -24,7 +24,7 @@ const models_1 = require("./models");
  * short-circuit in api.ts).
  *
  * The messages mirror the current firmware:
- *   C,<643 config values>,E   config, layout as BoardConfiguration.stringToConfig
+ *   C,<831 config values>,E   config, layout as BoardConfiguration.stringToConfig
  *   V,x.y.z                   firmware version (the tool's own version, so no mismatch dialog)
  *   B,<32 buttons>,<lock>     button states plus the button lock flag
  *   O,<63 outputs>,<night>    output values plus the night mode flag
@@ -297,7 +297,7 @@ class SimulatedBoard {
         return bytes;
     }
     createDefaultConfig() {
-        // 643 values + 'E' marker, laid out as BoardConfiguration.stringToConfig reads
+        // 831 values + 'E' marker, laid out as BoardConfiguration.stringToConfig reads
         // them and filled with the BoardConfiguration defaults. Hardware status
         // values report every board as detected so the docs show the full UI.
         const config = [];
@@ -315,13 +315,13 @@ class SimulatedBoard {
         push(1); // accelerometer (264)
         push(0); // accelerometerMultiplier (265)
         push(150); // accelerometerDeadZone (266)
-        push(0); // buttonOption (267)
+        push(0); // reserved (267)
         push(5000); // accelerometerTilt (268)
         push(6000); // accelerometerMax (269)
         push(10); // plungerAverageRead (270)
         push(13); // nightModeButton (271)
-        push(23); // plungerLaunchButton (272)
-        push(24); // tiltButton (273, 24 = tilt buttons disabled)
+        push(0); // reserved (272)
+        push(0); // reserved (273)
         push(3); // shiftButton (274)
         push(...new Array(32).fill(0)); // buttonKeys (275-306)
         push(0); // disableAccelOnPlungerMove (307)
@@ -341,7 +341,7 @@ class SimulatedBoard {
         push(0); // bluetoothEnabled (344)
         push(0); // debug (345)
         push(...Array.from({ length: 32 }, (_, i) => i + 1)); // buttonRemap (346-377)
-        push(9, 10, 11, 12); // tiltButtonUp/Down/Left/Right (378-381)
+        push(0, 0, 0, 0); // reserved (378-381)
         push(255); // irOutputPin (382, 255 = disabled)
         push(0); // irProtocol (383)
         push(0, 0, 0, 0); // irCode (384-387)
@@ -391,6 +391,11 @@ class SimulatedBoard {
         push(1); // artnetFirstChannel (640)
         push(0); // usbXInputMode (641)
         push(0); // plungerVelocityEnabled (642)
+        push(...Array.from({ length: 32 }, (_, i) => (i >= 4 && i < 12 ? i + 21 : 0))); // shiftRemap (643-674)
+        push(...new Array(128).fill(0)); // shifted keyboard keys, 4 profiles (675-802)
+        for (let p = 0; p < 4; p++) {
+            push(23, 255, 255, 255, 255, 255, 255); // plunger / tilt events, 4 profiles (803-830)
+        }
         return config.join(',') + ',E';
     }
     // Public methods to control simulation for testing

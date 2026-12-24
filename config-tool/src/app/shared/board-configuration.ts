@@ -1,7 +1,22 @@
+// Plunger and accelerometer events that press an input. The order is the index in
+// BoardConfiguration.eventButtons, shared with input_event in the firmware's Enums.h.
+export enum InputEvent {
+  PLUNGER_LAUNCH = 0,
+  PLUNGER_MAX = 1,
+  PLUNGER_MIN = 2,
+  TILT_UP = 3,
+  TILT_DOWN = 4,
+  TILT_LEFT = 5,
+  TILT_RIGHT = 6,
+}
+export const INPUT_EVENT_COUNT = 7;
+export const PROFILE_COUNT = 4;
+export const NO_INPUT = 255; // an event that presses nothing
+
 export class BoardConfiguration {
   // Version of the .pinc backup format. Backups from the original PinOne tool have none
   // (see fromBackup). Local-only, never sent to the board.
-  static readonly CONFIG_VERSION = 2;
+  static readonly CONFIG_VERSION = 3;
   configVersion: number = BoardConfiguration.CONFIG_VERSION;
   // Outputs 1-15 default to type 1 with the PWM-disabled bit (0x08) set, i.e. on/off only
   toySpecialOption: number[] = [
@@ -97,21 +112,27 @@ export class BoardConfiguration {
   accelerometer: boolean = true;
   accelerometerMultiplier: number = 0;
   accelerometerDeadZone: number = 150;
-  buttonOption: number = 0;
   accelerometerTilt: number = 5000;
   accelerometerMax: number = 6000;
   accelerometerTiltY: number = 5000;
   accelerometerMaxY: number = 6000;
   plungerAverageRead: number = 10;
   nightModeButton: number = 13;
-  plungerLaunchButton: number = 23;
-  // 23 = accelerometer tilt buttons enabled, 24 = disabled
-  tiltButton: number = 24;
+  // Physical input (0-23) that acts as the shift button, 24 = none
   shiftButton: number = 3;
+  // Gamepad button (1-32) each input sends while shift is held, 0 = no shifted action
+  // (same as without shift). Shared by all profiles, like buttonRemap.
+  shiftRemap: number[] = BoardConfiguration.defaultShiftRemap();
+  // Keyboard key each input sends while shift is held, [profile][input], 0 = none
+  shiftKeys: number[][] = Array.from({ length: PROFILE_COUNT }, () => new Array<number>(32).fill(0));
+  // Input (0-31) each plunger / tilt event presses, [profile][InputEvent], NO_INPUT = none
+  eventButtons: number[][] = Array.from({ length: PROFILE_COUNT }, () => BoardConfiguration.defaultEventButtons());
+  // Keyboard key of each input in the default profile
   buttonKeys: number[] = new Array(32).fill(0);
 
-  // Input profiles: profile 0 uses buttonKeys above. Profiles 1-3 are alternate
-  // keyboard maps only - remaps and debounce stay shared/global across all profiles.
+  // Input profiles: profile 0 uses buttonKeys above. Keyboard keys (normal and shifted)
+  // and plunger / tilt events are per profile; gamepad buttons, the shift button and
+  // debounce are shared by all profiles.
   buttonKeyboardProfile2: number[] = new Array(32).fill(0);
   buttonKeyboardProfile3: number[] = new Array(32).fill(0);
   buttonKeyboardProfile4: number[] = new Array(32).fill(0);
@@ -143,10 +164,6 @@ export class BoardConfiguration {
   bluetoothEnabled: boolean = false;
   debug: boolean = false;
   buttonRemap: number[] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32];
-  tiltButtonUp: number = 9;
-  tiltButtonDown: number = 10;
-  tiltButtonLeft: number = 11;
-  tiltButtonRight: number = 12;
   irOutputPin: number = 255;
   irProtocol: number = 0;
   irCode: number = 0;
@@ -282,16 +299,16 @@ export class BoardConfiguration {
     this.accelerometer = board.accelerometer;
     this.accelerometerMultiplier = board.accelerometerMultiplier;
     this.accelerometerDeadZone = board.accelerometerDeadZone;
-    this.buttonOption = board.buttonOption;
     this.accelerometerTilt = board.accelerometerTilt;
     this.accelerometerMax = board.accelerometerMax;
     this.accelerometerTiltY = board.accelerometerTiltY;
     this.accelerometerMaxY = board.accelerometerMaxY;
     this.plungerAverageRead = board.plungerAverageRead;
     this.nightModeButton = board.nightModeButton;
-    this.plungerLaunchButton = board.plungerLaunchButton;
-    this.tiltButton = board.tiltButton;
     this.shiftButton = board.shiftButton;
+    this.shiftRemap = [...board.shiftRemap];
+    this.shiftKeys = board.shiftKeys.map(keys => [...keys]);
+    this.eventButtons = board.eventButtons.map(events => [...events]);
     this.buttonKeys = [...board.buttonKeys];
     this.buttonKeyboardProfile2 = [...board.buttonKeyboardProfile2];
     this.buttonKeyboardProfile3 = [...board.buttonKeyboardProfile3];
@@ -316,10 +333,6 @@ export class BoardConfiguration {
     this.bluetoothEnabled = board.bluetoothEnabled;
     this.debug = board.debug;
     this.buttonRemap = [...board.buttonRemap];
-    this.tiltButtonUp = board.tiltButtonUp;
-    this.tiltButtonDown = board.tiltButtonDown;
-    this.tiltButtonLeft = board.tiltButtonLeft;
-    this.tiltButtonRight = board.tiltButtonRight;
     this.irOutputPin = board.irOutputPin;
     this.irProtocol = board.irProtocol;
     this.irCode = board.irCode;
@@ -363,6 +376,62 @@ export class BoardConfiguration {
     this.expansionBoard2State = board.expansionBoard2State;
     this.expansionBoard3State = board.expansionBoard3State;
     this.mpuState = board.mpuState;
+  }
+
+  // Inputs 5-12 become buttons 25-32
+  static defaultShiftRemap(): number[] {
+    return Array.from({ length: 32 }, (_, i) => (i >= 4 && i < 12 ? i + 21 : 0));
+  }
+
+  static defaultEventButtons(): number[] {
+    const events = new Array<number>(INPUT_EVENT_COUNT).fill(NO_INPUT);
+    events[InputEvent.PLUNGER_LAUNCH] = 23;
+    return events;
+  }
+
+  // Keyboard keys of a profile by input (0 = default profile). The live array, not a copy.
+  profileKeys(profile: number): number[] {
+    switch (profile) {
+      case 1: return this.buttonKeyboardProfile2;
+      case 2: return this.buttonKeyboardProfile3;
+      case 3: return this.buttonKeyboardProfile4;
+      default: return this.buttonKeys;
+    }
+  }
+
+  /**
+   * Converts the input settings of a backup from before version 3, keeping what every
+   * button does. The firmware does the same for its saved settings (Config::migrateInputs):
+   *  - a keyboard key used to belong to the gamepad button an input was mapped to; now
+   *    it belongs to the input itself
+   *  - shift used to turn inputs 5-12 into inputs 25-32, with their mapping and key
+   *  - the plunger and tilt buttons were single settings, the same in every profile
+   */
+  private migrateInputs(old: any): void {
+    const input = (value: unknown, fallback: number) => (typeof value === 'number' ? value : fallback);
+    const launch = input(old.plungerLaunchButton, 23);
+    const push = input(old.buttonOption, 0); // 1 = max, 2 = min, 3 = both
+    const tilt = old.tiltButton === 23;
+    const events = new Array<number>(INPUT_EVENT_COUNT).fill(NO_INPUT);
+    events[InputEvent.PLUNGER_LAUNCH] = launch;
+    if (push === 1 || push === 3) events[InputEvent.PLUNGER_MAX] = launch;
+    if (push >= 2) events[InputEvent.PLUNGER_MIN] = launch;
+    if (tilt) {
+      events[InputEvent.TILT_UP] = input(old.tiltButtonUp, 9);
+      events[InputEvent.TILT_DOWN] = input(old.tiltButtonDown, 10);
+      events[InputEvent.TILT_LEFT] = input(old.tiltButtonLeft, 11);
+      events[InputEvent.TILT_RIGHT] = input(old.tiltButtonRight, 12);
+    }
+
+    const shifted = (i: number) => i >= 4 && i < 12;
+    for (let p = 0; p < PROFILE_COUNT; p++) {
+      const keys = this.profileKeys(p);
+      const oldKeys = [...keys];
+      for (let i = 0; i < 32; i++) keys[i] = oldKeys[this.buttonRemap[i] - 1];
+      this.shiftKeys[p] = keys.map((_, i) => (shifted(i) ? keys[i + 20] : 0));
+      this.eventButtons[p] = [...events];
+    }
+    this.shiftRemap = this.buttonRemap.map((_, i) => (shifted(i) ? this.buttonRemap[i + 20] : 0));
   }
 
   getOrientationString(): string {
@@ -439,6 +508,7 @@ export class BoardConfiguration {
    *  - disableButtonPressWhenKeyboardEnabled: boolean -> 1 (keyboard only) / 2 (both)
    *  - unused IR settings (pin 255) reset from 255/0xFFFFFFFF "unset" markers to 0
    *  - arrays resized to their expected lengths
+   * Files from before version 3 also have their input settings converted (migrateInputs).
    */
   static fromBackup(parsed: any): BoardConfiguration {
     const config = new BoardConfiguration();
@@ -446,6 +516,11 @@ export class BoardConfiguration {
       return config;
     }
     Object.assign(config, parsed);
+    // Settings that no longer exist, read from the file by migrateInputs()
+    for (const key of ['buttonOption', 'plungerLaunchButton', 'tiltButton',
+      'tiltButtonUp', 'tiltButtonDown', 'tiltButtonLeft', 'tiltButtonRight']) {
+      delete (config as any)[key];
+    }
 
     const isLegacy = parsed.configVersion === undefined && parsed.orientationRotation === undefined;
     if (isLegacy) {
@@ -511,6 +586,15 @@ export class BoardConfiguration {
     config.buttonKeyboardProfile4 = fix(parsed.buttonKeyboardProfile4, 32, 0);
     config.profileNotifyOutputs = fix(parsed.profileNotifyOutputs, 16, 0);
     config.profileNotifyPulseCount = fix(parsed.profileNotifyPulseCount, 4, 3);
+    if (Number(parsed.configVersion) >= 3) {
+      config.shiftRemap = fix(parsed.shiftRemap, 32, 0).map(v => (v >= 1 && v <= 32 ? v : 0));
+      for (let p = 0; p < PROFILE_COUNT; p++) {
+        config.shiftKeys[p] = fix(parsed.shiftKeys?.[p], 32, 0);
+        config.eventButtons[p] = fix(parsed.eventButtons?.[p], INPUT_EVENT_COUNT, NO_INPUT);
+      }
+    } else {
+      config.migrateInputs(parsed);
+    }
 
     // Names are local-only; fall back to defaults when the file has none
     const defaults = new BoardConfiguration();
@@ -529,7 +613,7 @@ export class BoardConfiguration {
     return new Uint8Array(buffer);            // Return a Uint8Array view of the buffer
   }
   toConfigBytes(): Uint8Array {
-    const configArray = new Uint8Array(717);
+    const configArray = new Uint8Array(905);
     configArray.set(this.toySpecialOption, 0);
     configArray.set(this.turnOffState, 63);
     configArray.set(this.maxOutputState, 126);
@@ -568,7 +652,7 @@ export class BoardConfiguration {
     const accelerometerDeadZoneArray = this.getBytesFromNumber(this.accelerometerDeadZone);
     configArray[269] = accelerometerDeadZoneArray[1];
     configArray[270] = accelerometerDeadZoneArray[0];
-    configArray[271] = this.buttonOption;
+    // 271 is reserved (was the plunger min/max option)
     const accelerometerTiltArray = this.getBytesFromNumber(this.accelerometerTilt);
     configArray[272] = accelerometerTiltArray[1];
     configArray[273] = accelerometerTiltArray[0];
@@ -577,10 +661,7 @@ export class BoardConfiguration {
     configArray[275] = accelerometerMaxArray[0];
     configArray[276] = this.plungerAverageRead;
     configArray[277] = this.nightModeButton;
-    configArray[278] = this.plungerLaunchButton;
-    // Older firmware runs tilt for any value below 24 (its default was 22), though
-    // only 23 shows as enabled here, so always send one of the two
-    configArray[279] = this.tiltButton === 23 ? 23 : 24;
+    // 278 and 279 are reserved (were the plunger launch button and tilt enable)
     configArray[280] = this.shiftButton;
     configArray.set(this.buttonKeys, 281);
     configArray[313] = Number(this.disableAccelOnPlungerMove);
@@ -604,10 +685,7 @@ export class BoardConfiguration {
     configArray[352] = Number(this.bluetoothEnabled);
     configArray[353] = Number(this.debug);
     configArray.set(this.buttonRemap, 354);
-    configArray[386] = Number(this.tiltButtonUp);
-    configArray[387] = Number(this.tiltButtonDown);
-    configArray[388] = Number(this.tiltButtonLeft);
-    configArray[389] = Number(this.tiltButtonRight);
+    // 386-389 are reserved (were the tilt buttons)
     configArray[390] = Number(this.irOutputPin);
     configArray[391] = Number(this.irProtocol);
     // irCode is 32-bit, send as 4 bytes (big-endian to match Arduino format)
@@ -697,7 +775,13 @@ export class BoardConfiguration {
 
     configArray[715] = Number(this.plungerVelocityEnabled);
 
-    configArray[716] = 42;
+    configArray.set(this.shiftRemap, 716);
+    for (let p = 0; p < PROFILE_COUNT; p++) {
+      configArray.set(this.shiftKeys[p], 748 + p * 32);
+      configArray.set(this.eventButtons[p], 876 + p * INPUT_EVENT_COUNT);
+    }
+
+    configArray[904] = 42;
     return configArray;
   }
 
@@ -752,13 +836,11 @@ export class BoardConfiguration {
     config.accelerometer = Boolean(configString[264]);
     config.accelerometerMultiplier = configString[265];
     config.accelerometerDeadZone = configString[266];
-    config.buttonOption = configString[267];
+    // 267 is reserved, as are 272, 273 and 378-381 (see toConfigBytes)
     config.accelerometerTilt = configString[268];
     config.accelerometerMax = configString[269];
     config.plungerAverageRead = configString[270];
     config.nightModeButton = configString[271];
-    config.plungerLaunchButton = configString[272];
-    config.tiltButton = configString[273];
     config.shiftButton = configString[274];
     config.buttonKeys = configString.slice(275, 307);
     config.disableAccelOnPlungerMove = Boolean(configString[307]);
@@ -777,11 +859,7 @@ export class BoardConfiguration {
     config.disableUSBSuspend = Boolean(configString[343]);
     config.bluetoothEnabled = Boolean(configString[344]);
     config.debug = Boolean(configString[345]);
-    config.buttonRemap = configString.slice(346, 378).map((value, index) => value > 31 ? index + 1 : value);
-    config.tiltButtonUp = configString[378];
-    config.tiltButtonDown = configString[379];
-    config.tiltButtonLeft = configString[380];
-    config.tiltButtonRight = configString[381];
+    config.buttonRemap = configString.slice(346, 378).map((value, index) => value >= 1 && value <= 32 ? value : index + 1);
     config.irOutputPin = configString[382];
     config.irProtocol = configString[383];
     // irCode is sent as 4 bytes (big-endian), reconstruct the 32-bit value
@@ -861,7 +939,13 @@ export class BoardConfiguration {
 
     config.plungerVelocityEnabled = Boolean(configString[642]);
 
-    if (str.split(",")[643] !== "E") {
+    config.shiftRemap = configString.slice(643, 675);
+    for (let p = 0; p < PROFILE_COUNT; p++) {
+      config.shiftKeys[p] = configString.slice(675 + p * 32, 707 + p * 32);
+      config.eventButtons[p] = configString.slice(803 + p * INPUT_EVENT_COUNT, 803 + (p + 1) * INPUT_EVENT_COUNT);
+    }
+
+    if (str.split(",")[831] !== "E") {
       throw new Error("Error in config string returned!");
     }
 

@@ -3,7 +3,6 @@ import { ComPortData, ConnectionService, MessageType } from '../shared/connectio
 import { Subscription } from 'rxjs';
 import { ADMIN } from '../shared/models';
 import { BoardConfiguration } from '../shared/board-configuration';
-import { getConflictMessagesForGroup } from '../shared/button-conflicts';
 
 declare const window: any;
 
@@ -18,10 +17,7 @@ export class PlungerComponent implements OnInit, OnDestroy {
   plungerMaxPosition: number = 2716;
   plungerMinPosition: number = 0;
   plungerRestingPosition: number = 655;
-  plungerLaunchButton: number = 1;
   averageReadings: number = 0;
-  pushButtonOnMin: boolean = false;
-  pushButtonOnMax: boolean = false;
   DisablePlungerWhenNotMoving: boolean = false;
   PlungerQuickRelease: number = 0;
   DisableAccelerometerOnPlunger: boolean = false;
@@ -36,7 +32,6 @@ export class PlungerComponent implements OnInit, OnDestroy {
   comPortData: ComPortData | null = null;
 
   averageReadingsOptions: number[] = Array.from({ length: 30 }, (_, i) => i);
-  plungerLaunchButtonOptions: number[] = Array.from({ length: 24 }, (_, i) => i);
 
   // Plunger stability tracking
   private lastPlungerPosition: number = 0;
@@ -61,10 +56,7 @@ export class PlungerComponent implements OnInit, OnDestroy {
         this.plungerMaxPosition = this.config.plungerMax;
         this.plungerMinPosition = this.config.plungerMin;
         this.plungerRestingPosition = this.config.plungerMid;
-        this.plungerLaunchButton = this.config.plungerLaunchButton;
         this.averageReadings = this.config.plungerAverageRead;
-        this.pushButtonOnMax = this.config.buttonOption === 1 || this.config.buttonOption === 3;
-        this.pushButtonOnMin = this.config.buttonOption >= 2;
         this.DisablePlungerWhenNotMoving = this.config.disablePlungerWhenNotInUse;
         this.PlungerQuickRelease = this.config.enablePlungerQuickRelease;
         this.DisableAccelerometerOnPlunger = this.config.disableAccelOnPlungerMove;
@@ -130,22 +122,9 @@ export class PlungerComponent implements OnInit, OnDestroy {
   updateConfig(): void {
     if (this.config) {
       this.config.plungerAverageRead = this.averageReadings;
-      this.config.plungerLaunchButton = this.plungerLaunchButton;
       this.config.plungerMax = this.plungerMaxPosition;
       this.config.plungerMin = this.plungerMinPosition;
       this.config.plungerMid = this.plungerRestingPosition;
-
-      let buttonOption = 0;
-      if (this.pushButtonOnMin && this.pushButtonOnMax) {
-        buttonOption = 3;
-      } else if (this.pushButtonOnMax) {
-        buttonOption = 1;
-      } else if (this.pushButtonOnMin) {
-        buttonOption = 2;
-      } else {
-        buttonOption = 0;
-      }
-      this.config.buttonOption = buttonOption;
 
       this.config.disablePlungerWhenNotInUse = this.DisablePlungerWhenNotMoving;
       this.config.enablePlungerQuickRelease = this.PlungerQuickRelease;
@@ -229,13 +208,5 @@ export class PlungerComponent implements OnInit, OnDestroy {
   // Check if average readings exceed recommended value
   isAverageReadingsTooHigh(): boolean {
     return this.averageReadings > 10;
-  }
-
-  // Check if the plunger launch button is also assigned to tilt, night mode, or IR trigger
-  get launchButtonConflicts(): string[] {
-    if (!this.config) {
-      return [];
-    }
-    return getConflictMessagesForGroup(this.config, 'plunger');
   }
 }

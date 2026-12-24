@@ -80,15 +80,11 @@ void Config::init() {
     accelerometerSensitivity = prefs.getUChar("accelSens", accelerometerSensitivity);
     accelerometerDeadZone = prefs.getInt("accelDZ", accelerometerDeadZone);
 
-    plungerButtonPush = prefs.getUChar("plgBtnPush", plungerButtonPush);
-
     accelerometerTilt = prefs.getInt("accelTilt", accelerometerTilt);
     accelerometerMax = prefs.getInt("accelMax", accelerometerMax);
 
     plungerAverageRead = prefs.getUChar("plgAvgRead", plungerAverageRead);
     nightModeButton = prefs.getUChar("nightBtn", nightModeButton);
-    plungerLaunchButton = prefs.getUChar("plgLaunch", plungerLaunchButton);
-    tiltButton = prefs.getUChar("tiltBtn", tiltButton);
     shiftButton = prefs.getUChar("shiftBtn", shiftButton);
 
     disableAccelOnPlungerMove = prefs.getBool("disAccelPlg", disableAccelOnPlungerMove);
@@ -114,11 +110,6 @@ void Config::init() {
     bluetoothEnable = prefs.getBool("bleEnable", bluetoothEnable);
     debug = prefs.getBool("debug", debug);
     prefs.getBytes("btnRemap", buttonRemap, 32);
-    tiltButtonUp = prefs.getUChar("tiltBtnUp", tiltButtonUp);
-    tiltButtonDown = prefs.getUChar("tiltBtnDn", tiltButtonDown);
-    tiltButtonLeft = prefs.getUChar("tiltBtnL", tiltButtonLeft);
-    tiltButtonRight = prefs.getUChar("tiltBtnR", tiltButtonRight);
-
     irOutputPin = prefs.getUChar("irOutPin", irOutputPin);
     irProtocol = prefs.getUChar("irProto", irProtocol);
     irCode = prefs.getULong("irCode", irCode);
@@ -176,6 +167,28 @@ void Config::init() {
     prefs.getBytes("profNotifyOut", profileNotifyOutputs, 16);
     prefs.getBytes("profNotifyCnt", profileNotifyPulseCount, 4);
 
+    if (prefs.isKey("shiftMap")) {
+      prefs.getBytes("shiftMap", shiftRemap, sizeof(shiftRemap));
+      prefs.getBytes("shiftKeys", shiftKeyboard, sizeof(shiftKeyboard));
+      prefs.getBytes("eventBtns", eventButtons, sizeof(eventButtons));
+    } else {
+      // Saved by firmware from before the per-input shift and event settings
+      const unsigned char push = prefs.getUChar("plgBtnPush", 0);  // 1 = max, 2 = min, 3 = both
+      const unsigned char launch = prefs.getUChar("plgLaunch", 23);
+      const bool tilt = prefs.getUChar("tiltBtn", 24) == 23;
+      const unsigned char events[INPUT_EVENT_COUNT] = {
+        launch,
+        (push == 1 || push == 3) ? launch : (unsigned char)255,
+        push >= 2 ? launch : (unsigned char)255,
+        tilt ? prefs.getUChar("tiltBtnUp", 9) : (unsigned char)255,
+        tilt ? prefs.getUChar("tiltBtnDn", 10) : (unsigned char)255,
+        tilt ? prefs.getUChar("tiltBtnL", 11) : (unsigned char)255,
+        tilt ? prefs.getUChar("tiltBtnR", 12) : (unsigned char)255
+      };
+      migrateInputs(events);
+    }
+    sanitizeInputs();
+
     buttonLockButton = prefs.getUChar("lockBtn", buttonLockButton);
     buttonLockAllowedMask = prefs.getULong("lockMask", buttonLockAllowedMask);
 
@@ -197,6 +210,43 @@ void Config::init() {
   }
 
   prefs.end();
+}
+
+// Converts input settings saved by older firmware, keeping what every button does:
+//  - a keyboard key used to belong to the gamepad button an input was mapped to; now
+//    it belongs to the input itself
+//  - shift used to turn inputs 5-12 into inputs 25-32, with their mapping and key
+//  - the plunger and tilt buttons were the same in every profile
+// The config tool does the same for older backups (BoardConfiguration.migrateInputs).
+void Config::migrateInputs(const unsigned char (&legacyEvents)[INPUT_EVENT_COUNT]) {
+  sanitizeInputs();  // buttonRemap is used as an index below
+  for (uint8_t p = 0; p < PROFILE_COUNT; p++) {
+    unsigned char* keys = profileKeyboard(p);
+    unsigned char oldKeys[32];
+    memcpy(oldKeys, keys, sizeof(oldKeys));
+    for (uint8_t i = 0; i < 32; i++) {
+      keys[i] = oldKeys[buttonRemap[i] - 1];
+    }
+    memset(shiftKeyboard[p], 0, sizeof(shiftKeyboard[p]));
+    for (uint8_t i = 4; i < 12; i++) {
+      shiftKeyboard[p][i] = keys[i + 20];
+    }
+    memcpy(eventButtons[p], legacyEvents, sizeof(eventButtons[p]));
+  }
+  memset(shiftRemap, 0, sizeof(shiftRemap));
+  for (uint8_t i = 4; i < 12; i++) {
+    shiftRemap[i] = buttonRemap[i + 20];
+  }
+}
+
+// Button numbers and profiles are used as array indexes, so never keep a bad one
+void Config::sanitizeInputs() {
+  for (uint8_t i = 0; i < 32; i++) {
+    if (buttonRemap[i] < 1 || buttonRemap[i] > 32) buttonRemap[i] = i + 1;
+    if (shiftRemap[i] > 32) shiftRemap[i] = 0;
+  }
+  if (profileCount > PROFILE_COUNT - 1) profileCount = PROFILE_COUNT - 1;
+  if (activeProfile > profileCount) activeProfile = 0;
 }
 
 void Config::saveConfig() {
@@ -223,14 +273,11 @@ void Config::saveConfig() {
     prefs.putUChar("accelSens", accelerometerSensitivity);
     prefs.putInt("accelDZ", accelerometerDeadZone);
 
-    prefs.putUChar("plgBtnPush", plungerButtonPush);
     prefs.putInt("accelTilt", accelerometerTilt);
     prefs.putInt("accelMax", accelerometerMax);
 
     prefs.putUChar("plgAvgRead", plungerAverageRead);
     prefs.putUChar("nightBtn", nightModeButton);
-    prefs.putUChar("plgLaunch", plungerLaunchButton);
-    prefs.putUChar("tiltBtn", tiltButton);
     prefs.putUChar("shiftBtn", shiftButton);
 
     prefs.putBool("disAccelPlg", disableAccelOnPlungerMove);
@@ -258,10 +305,9 @@ void Config::saveConfig() {
     prefs.putBool("bleEnable", bluetoothEnable);
     prefs.putBool("debug", debug);
     prefs.putBytes("btnRemap", buttonRemap, 32);
-    prefs.putUChar("tiltBtnUp", tiltButtonUp);
-    prefs.putUChar("tiltBtnDn", tiltButtonDown);
-    prefs.putUChar("tiltBtnL", tiltButtonLeft);
-    prefs.putUChar("tiltBtnR", tiltButtonRight);
+    prefs.putBytes("shiftMap", shiftRemap, sizeof(shiftRemap));
+    prefs.putBytes("shiftKeys", shiftKeyboard, sizeof(shiftKeyboard));
+    prefs.putBytes("eventBtns", eventButtons, sizeof(eventButtons));
 
     prefs.putUChar("irOutPin", irOutputPin);
     prefs.putUChar("irProto", irProtocol);
@@ -358,13 +404,13 @@ void Config::updateConfigFromSerial() {
     accelerometer = blockRead();
     accelerometerSensitivity = blockRead();
     accelerometerDeadZone = readIntFromByte();
-    plungerButtonPush = blockRead();
+    blockRead(); // reserved (was the plunger min/max option)
     accelerometerTilt = readIntFromByte();
     accelerometerMax = readIntFromByte();
     plungerAverageRead = blockRead();
     nightModeButton = blockRead();
-    plungerLaunchButton = blockRead();
-    tiltButton = blockRead();
+    blockRead(); // reserved (was the plunger launch button)
+    blockRead(); // reserved (was the tilt buttons enable)
     shiftButton = blockRead();
 
     readConfigArray(buttonKeyboard, 32);
@@ -389,10 +435,7 @@ void Config::updateConfigFromSerial() {
     bluetoothEnable = blockRead();
     debug = blockRead();
     readConfigArray(buttonRemap, 32);
-    tiltButtonUp = blockRead();
-    tiltButtonDown = blockRead();
-    tiltButtonLeft = blockRead();
-    tiltButtonRight = blockRead();
+    configTransferPos += 4; // reserved (were the tilt buttons)
 
     irOutputPin = blockRead();
     irProtocol = blockRead();
@@ -474,6 +517,15 @@ void Config::updateConfigFromSerial() {
     usbXInputMode = blockRead();
     plungerVelocityEnabled = blockRead();
 
+    readConfigArray(shiftRemap, 32);
+    for (uint8_t p = 0; p < PROFILE_COUNT; p++) {
+      readConfigArray(shiftKeyboard[p], 32);
+    }
+    for (uint8_t p = 0; p < PROFILE_COUNT; p++) {
+      readConfigArray(eventButtons[p], INPUT_EVENT_COUNT);
+    }
+    sanitizeInputs();
+
     blockRead(); // end marker, already checked by receiveConfig()
 
     saveConfig();
@@ -505,13 +557,13 @@ void Config::sendConfig() {
     printComma(accelerometer);
     printComma(accelerometerSensitivity);
     printIntComma(accelerometerDeadZone);
-    printComma(plungerButtonPush);
+    printComma(0); // reserved (was the plunger min/max option)
     printIntComma(accelerometerTilt);
     printIntComma(accelerometerMax);
     printComma(plungerAverageRead);
     printComma(nightModeButton);
-    printComma(plungerLaunchButton);
-    printComma(tiltButton);
+    printComma(0); // reserved (was the plunger launch button)
+    printComma(0); // reserved (was the tilt buttons enable)
     printComma(shiftButton);
     printConfigArray(buttonKeyboard, 32);
 
@@ -534,10 +586,9 @@ void Config::sendConfig() {
     printComma(bluetoothEnable);
     printComma(debug);
     printConfigArray(buttonRemap, 32);
-    printComma(tiltButtonUp);
-    printComma(tiltButtonDown);
-    printComma(tiltButtonLeft);
-    printComma(tiltButtonRight);
+    for (uint8_t i = 0; i < 4; i++) {
+      printComma(0); // reserved (were the tilt buttons)
+    }
 
     printComma(irOutputPin);
     printComma(irProtocol);
@@ -610,6 +661,14 @@ void Config::sendConfig() {
 
     printComma(usbXInputMode);
     printComma(plungerVelocityEnabled);
+
+    printConfigArray(shiftRemap, 32);
+    for (uint8_t p = 0; p < PROFILE_COUNT; p++) {
+      printConfigArray(shiftKeyboard[p], 32);
+    }
+    for (uint8_t p = 0; p < PROFILE_COUNT; p++) {
+      printConfigArray(eventButtons[p], INPUT_EVENT_COUNT);
+    }
 
     ConfigOut.print(F("E\r\n"));
     ConfigOut.flush();

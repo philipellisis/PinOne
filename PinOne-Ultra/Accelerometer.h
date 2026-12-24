@@ -66,6 +66,7 @@ class Accelerometer {
     int16_t localMax = 0;
     int16_t localMaxY = 0;
     uint8_t tiltSuppressTime = 0;
+    bool tiltActive = false;
 
     // Auto-centering: the zero offsets continuously drift toward the sensor's
     // current reading, so tilt changes, resting position and thermal drift

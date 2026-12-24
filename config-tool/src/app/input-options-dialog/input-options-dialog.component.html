@@ -1,0 +1,82 @@
+<h2 mat-dialog-title>Input {{ input + 1 }}<ng-container *ngIf="data.name !== 'Input ' + (input + 1)">: {{ data.name }}</ng-container></h2>
+<mat-dialog-content>
+  <p class="note" *ngIf="data.profileLabel">
+    Editing <strong>{{ data.profileLabel }}</strong>. Keyboard keys and plunger and tilt events are set per profile; everything else applies to all profiles.
+  </p>
+  <p class="note" *ngIf="!isPhysical">
+    This input has no switch of its own. It is pressed by the plunger and tilt events turned on below.
+  </p>
+
+  <section>
+    <h3>Normal press</h3>
+    <p class="note warning" *ngIf="takenOverBy">This input controls {{ takenOverBy }}, so it does not send its own button or key.</p>
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Gamepad Button</mat-label>
+        <mat-select [(ngModel)]="button">
+          <mat-option *ngFor="let num of gamepadButtons" [value]="num">Button {{ num }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Keyboard Key</mat-label>
+        <mat-select [(ngModel)]="key">
+          <mat-option *ngFor="let option of keys" [value]="option.code">{{ option.name }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="toggle" *ngIf="isPhysical">
+      <mat-slide-toggle [(ngModel)]="debounce">Debounce</mat-slide-toggle>
+      <span class="note">Leave this off on flippers for the fastest response.</span>
+    </div>
+  </section>
+
+  <section>
+    <h3>Shift</h3>
+    <div class="toggle" *ngIf="isPhysical">
+      <mat-slide-toggle [(ngModel)]="isShiftButton">Use as the shift button</mat-slide-toggle>
+      <span class="note">{{ shiftButtonNote }}</span>
+    </div>
+    <ng-container *ngIf="!isShiftButton">
+      <div class="toggle">
+        <mat-slide-toggle [(ngModel)]="hasShiftedAction">Different action while shift is held</mat-slide-toggle>
+        <span class="note" *ngIf="shiftedActionNote">{{ shiftedActionNote }}</span>
+      </div>
+      <div class="fields" *ngIf="hasShiftedAction">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Shifted Gamepad Button</mat-label>
+          <mat-select [(ngModel)]="shiftedButton">
+            <mat-option *ngFor="let num of gamepadButtons" [value]="num">Button {{ num }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Shifted Keyboard Key</mat-label>
+          <mat-select [(ngModel)]="shiftedKey">
+            <mat-option *ngFor="let option of keys" [value]="option.code">{{ option.name }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </ng-container>
+  </section>
+
+  <ng-template #eventToggles let-events>
+    <div class="toggle" *ngFor="let info of events">
+      <mat-slide-toggle [ngModel]="hasEvent(info.event)" (ngModelChange)="setEvent(info.event, $event)">{{ info.label }}</mat-slide-toggle>
+      <span class="note">{{ info.description }} <strong>{{ eventOwner(info.event) }}</strong></span>
+    </div>
+  </ng-template>
+
+  <section>
+    <h3>Pressed by the plunger</h3>
+    <p class="note warning" *ngIf="!config.enablePlunger">The plunger is disabled on the Settings page.</p>
+    <ng-container *ngTemplateOutlet="eventToggles; context: { $implicit: plungerEvents }"></ng-container>
+  </section>
+
+  <section>
+    <h3>Pressed by accelerometer tilt</h3>
+    <p class="note warning" *ngIf="!config.accelerometer">The accelerometer is disabled on the Settings page.</p>
+    <ng-container *ngTemplateOutlet="eventToggles; context: { $implicit: tiltEvents }"></ng-container>
+  </section>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-raised-button color="primary" mat-dialog-close>Done</button>
+</mat-dialog-actions>

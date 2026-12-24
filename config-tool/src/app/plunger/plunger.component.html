@@ -38,13 +38,10 @@
           </mat-select>
         </mat-form-field>
 
-        <!-- Plunger Launch Button Dropdown -->
-        <mat-form-field appearance="fill">
-          <mat-label>Plunger Launch Button</mat-label>
-          <mat-select [(value)]="plungerLaunchButton" (selectionChange)="updateConfig()" matTooltip="This button will be triggered when a plunger launch event happens. You can set debounce for this button to ensure the button is pressed for a little longer to actually launch the ball in VPX with a plunger release on games that do not have an actual plunger">
-            <mat-option *ngFor="let num of plungerLaunchButtonOptions" [value]="num">Button {{ num + 1 }}</mat-option>
-          </mat-select>
-        </mat-form-field>
+        <div class="event-assignments">
+          The buttons pressed by a plunger launch and at the min and max positions are set
+          <a routerLink="/inputs">on the Inputs page</a>, in the options of each input.
+        </div>
       </div>
 
       <!-- Sliders -->
@@ -98,19 +95,6 @@
 
       <!-- Checkboxes -->
       <div class="checkboxes">
-        <div>
-          <div class="checkbox-container">
-            <mat-label>Push Button On Min</mat-label>
-            <mat-slide-toggle [(ngModel)]="pushButtonOnMin" (change)="updateConfig()"  matTooltip="This button will be pushed when the plunger is pushed in close to the min value. You can use this to trigger a launch ball event for tables that don't support a plunger">
-            </mat-slide-toggle>
-          </div>
-
-          <div class="checkbox-container">
-            <mat-label>Push Button On Max</mat-label>
-            <mat-slide-toggle [(ngModel)]="pushButtonOnMax" (change)="updateConfig()" matTooltip="This button will be pushed when the plunger is pulled all the way out">
-            </mat-slide-toggle>
-          </div>
-        </div>
         <div>
 
           <div class="checkbox-container">
@@ -190,11 +174,6 @@
         <span>Warning: Average readings should not be over 10 for performance reasons. Higher values may cause plunger lag.</span>
       </div>
 
-      <!-- Warning for launch button conflicting with tilt, night mode, or IR trigger -->
-      <div class="warning-message proximity-warning" *ngFor="let message of launchButtonConflicts">
-        <mat-icon class="warning-icon">error</mat-icon>
-        <span>{{ message }}</span>
-      </div>
     </div>
 
   </div>

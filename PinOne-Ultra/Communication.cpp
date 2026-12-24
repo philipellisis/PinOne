@@ -165,6 +165,8 @@ void Communication::sendAdmin() {
         // a half-updated profile or accelerometer setting
         ScopedLock inputPause(inputMutex);
         config.updateConfigFromSerial();
+        // An event held under the old settings may no longer be reported as ending
+        buttons.clearEvents();
         // Button map is part of the main config now; pick up the new mapping
         bleController.applyConfig();
         plunger.resetPlunger();

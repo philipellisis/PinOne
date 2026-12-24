@@ -173,10 +173,9 @@ public:
 
 private:
     USBHIDVendor* _dev = nullptr;
-    // Sized for the largest message: full ASCII sendConfig() dump. Worst case (every
-    // byte-valued field near 255, e.g. keyboard maps full of high keycodes) is close to
-    // 2.1KB with the input-profile fields included, so this has headroom above that.
-    uint8_t _buf[2560];
+    // Sized for the largest message: the full ASCII sendConfig() dump, cut off if it doesn't
+    // fit. Worst case is about 830 values at 4 characters each, plus the few larger ones.
+    uint8_t _buf[3584];
     size_t _len = 0;
 };
 

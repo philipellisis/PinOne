@@ -19,6 +19,10 @@ static const float VELOCITY_RELEASE_MIN_PULL = PLUNGER_AXIS_MAX / 6;
 // Smaller velocities are reported as 0, so sensor noise doesn't keep the axis moving
 static const float VELOCITY_NOISE_FLOOR = 300.0f;
 
+// How long a quick release holds its launch button. Inputs 25-32 have no debounce to
+// stretch the press, and a game can miss one that is only a few milliseconds long.
+static const uint32_t LAUNCH_PRESS_MS = 50;
+
 
 Plunger::Plunger() {
   pinMode(PIN_PLUNGER, INPUT); // plunger (analog ADC input)
@@ -75,16 +79,11 @@ void Plunger::plungerRead() {
     config.plungerMoving = true;
   }
 
-  // Handle plunger button push logic for max position
-  if (config.plungerButtonPush == 1 || config.plungerButtonPush == 3) {
-    updateButtonState(buttonState, sensorValue >= config.plungerMax - 64, true);
-    updateButtonState(buttonState, sensorValue < config.plungerMax - 64, false);
-  }
-
-  // Handle plunger button push logic for min position
-  if (config.plungerButtonPush >= 2) {
-    updateButtonState(buttonState2, sensorValue <= config.plungerMin + 32, true);
-    updateButtonState(buttonState2, sensorValue > config.plungerMin + 32, false);
+  // Press the inputs assigned to the end positions (see Config::eventButtons)
+  buttons.setEvent(EVENT_PLUNGER_MAX, sensorValue >= config.plungerMax - 64);
+  buttons.setEvent(EVENT_PLUNGER_MIN, sensorValue <= config.plungerMin + 32);
+  if (currentTime - launchStart >= LAUNCH_PRESS_MS) {
+    buttons.setEvent(EVENT_PLUNGER_LAUNCH, false);
   }
 
   // Map the calibrated reading to -32767..32767. Readings beyond the calibrated
@@ -143,9 +142,8 @@ int16_t Plunger::getDelayedPlungerValue(int16_t sensorValue, uint32_t currentTim
   }
   if ((sensorValue < 0 && config.plungerMoving == true && currentPlungerMax > 0 && truePriorValue > 161) || plungerReleased == true) {
     if (plungerReleased == false) {
-      config.lastButtonState[config.plungerLaunchButton] = buttons.sendButtonPush(config.plungerLaunchButton, 1);
-    } else {
-      config.lastButtonState[config.plungerLaunchButton] = buttons.sendButtonPush(config.plungerLaunchButton, 0);
+      launchStart = currentTime;
+      buttons.setEvent(EVENT_PLUNGER_LAUNCH, true);
     }
     plungerReleased = true;
     return 0;
@@ -161,13 +159,6 @@ int16_t Plunger::getDelayedPlungerValue(int16_t sensorValue, uint32_t currentTim
   }
 
   return plungerData[index];
-}
-
-void Plunger::updateButtonState(uint8_t& buttonState, bool condition, bool pressed) {
-  if (condition && buttonState != pressed) {
-    buttonState = buttons.sendButtonPush(config.plungerLaunchButton, pressed);
-    config.lastButtonState[config.plungerLaunchButton] = buttonState;
-  }
 }
 
 void Plunger::updateGamepadAxis(int16_t value, bool forceUpdate) {

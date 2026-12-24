@@ -134,7 +134,7 @@ async function setToggle(container, on) {
 }
 
 async function goTo(page, route) {
-  await page.locator(`a[routerlink="/${route}"]`).click();
+  await page.locator(`a[mat-list-item][routerlink="/${route}"]`).click();
   await page.waitForURL(new RegExp(`#?/${route}$`), { timeout: 5000 }).catch(() => {});
   await sleep(1500); // let the live data stream in
 }
@@ -189,6 +189,18 @@ const SHOTS = [
     async run({ page, shoot }) {
       await goTo(page, 'inputs');
       await shoot({ fullPage: true });
+    },
+  },
+  {
+    name: 'input-options',
+    async run({ page, shoot }) {
+      await goTo(page, 'inputs');
+      await page.locator('app-input-control').nth(4).locator('button', { hasText: 'Options' }).click();
+      const dialog = page.locator('mat-dialog-container');
+      await dialog.waitFor();
+      await sleep(500);
+      await shoot({ element: dialog });
+      await closeDialogs(page);
     },
   },
   {

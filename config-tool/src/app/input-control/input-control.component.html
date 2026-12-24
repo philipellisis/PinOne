@@ -1,57 +1,25 @@
 <div class="button-component">
+  <!-- Circle indicating button press status -->
+  <div class="circle" [class.pressed]="buttonEnabled" matTooltip="This icon will light up if a button press is detected">
+    {{ buttonNumber }}
+  </div>
+
+  <div class="details">
     <div class="button-label-container">
-      <span>{{ buttonLabel }}</span>
-      <button mat-icon-button class="edit-icon" (click)="onEditLabel()" matTooltip="Edit input name">
+      <span class="button-label">{{ buttonLabel }}</span>
+      <button mat-icon-button class="edit-icon" (click)="labelEdit.emit()" matTooltip="Edit input name" aria-label="Edit input name">
         <mat-icon>edit</mat-icon>
       </button>
     </div>
-    <!-- Circle indicating button press status -->
-    <div class="circle" [class.pressed]="buttonEnabled" matTooltip="This icon will light up if a button press is detected">
-      {{ buttonNumber }}
+    <div class="pills">
+      <span *ngFor="let pill of pills" class="pill" [ngClass]="'pill-' + pill.kind" [matTooltip]="pill.tooltip">{{ pill.text }}</span>
     </div>
-  
-    <!-- Label showing button number -->
-    <!-- <span class="button-label">Button {{ buttonNumber }}</span>
-   -->
-  
-    <!-- Dropdown for keyboard mapping using Angular Material -->
-    <mat-form-field appearance="fill" matTooltip="Select the keyboard key to push when pushing this button">
-      <mat-label>Keyboard Mapping</mat-label>
-      <mat-select
-        [value]="keyboardMapping"
-        (selectionChange)="onKeyboardMappingChange($event)"
-      >
-        <mat-option
-          *ngFor="let mapping of keyMappings"
-          [value]="mapping.code"
-        >
-          {{ mapping.name }}
-        </mat-option>
-      </mat-select>
-
-    </mat-form-field>
-
-    <!-- Dropdown for button remap using Angular Material -->
-    <mat-form-field appearance="fill" matTooltip="Select the button you would like to activate this input">
-      <mat-label>Button Mapping</mat-label>
-      <mat-select
-        [value]="remapButton"
-        (selectionChange)="onRemapButtonChange($event)"
-      >
-        <mat-option
-          *ngFor="let buttonIndex of remapButtons"
-          [value]="buttonIndex"
-        >
-          {{ buttonIndex }}
-        </mat-option>
-      </mat-select>
-
-    </mat-form-field>
-
-
-    <mat-label>Debounce</mat-label>
-    <mat-slide-toggle [(ngModel)]="debounce" (change)="onDebounceChange($event.checked)" matTooltip="Turn this on if you want debounce enabled for this button input. You might not want debounce turned on for flippers if you want the absolute fastest response time possible.">
-    </mat-slide-toggle>
-        
   </div>
-  
+
+  <button mat-stroked-button class="options-button" (click)="openOptions.emit()"
+    [attr.aria-label]="'Options for input ' + buttonNumber"
+    matTooltip="Set what this input sends, its shifted action, and which plunger and tilt events press it">
+    <mat-icon>tune</mat-icon>
+    Options
+  </button>
+</div>

@@ -261,13 +261,13 @@ XInputGamepad::Report XInputGamepad::buildReport() {
     Report report;
     // Keyboard mode 1 (keyboard only): a button with a keyboard key sends just
     // the key and falls back to the controller otherwise, like the HID gamepad
-    // (Buttons::sendActualButtonPress()). Mode 2 sends both.
+    // (Buttons::pressInput()). Mode 2 sends both.
     bool keyboardOnly = config.disableButtonPressWhenKeyboardEnabled == 1;
 
     for (uint8_t i = 0; i < 32; i++) {
-        if (!config.processedButtonState[i]) continue;
-        if (keyboardOnly && config.getButtonKeyboard(i) > 0) continue;
-        uint8_t slot = config.bleButtonMap[i];
+        if (!config.activeButton[i]) continue;
+        if (keyboardOnly && config.activeKey[i] > 0) continue;
+        uint8_t slot = config.bleButtonMap[config.activeButton[i] - 1];
         if (slot == SLOT_LEFT_TRIGGER) {
             report.lt = 255;
         } else if (slot == SLOT_RIGHT_TRIGGER) {

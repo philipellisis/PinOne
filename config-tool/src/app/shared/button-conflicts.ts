@@ -1,4 +1,5 @@
 import { BoardConfiguration } from './board-configuration';
+import { INPUT_EVENTS } from './input-events';
 
 export type FeatureGroup = 'tilt' | 'plunger' | 'nightMode' | 'ir' | 'buttonLock';
 
@@ -35,15 +36,13 @@ export function getIrButtonIndex(config: BoardConfiguration): number | null {
 export function getActiveFeatureButtons(config: BoardConfiguration): FeatureButton[] {
   const buttons: FeatureButton[] = [];
 
-  if (config.enablePlunger) {
-    buttons.push({ feature: 'Plunger Launch', group: 'plunger', button: config.plungerLaunchButton });
-  }
-
-  if (config.accelerometer && config.tiltButton === 23) {
-    buttons.push({ feature: 'Accelerometer Tilt Up', group: 'tilt', button: config.tiltButtonUp });
-    buttons.push({ feature: 'Accelerometer Tilt Down', group: 'tilt', button: config.tiltButtonDown });
-    buttons.push({ feature: 'Accelerometer Tilt Left', group: 'tilt', button: config.tiltButtonLeft });
-    buttons.push({ feature: 'Accelerometer Tilt Right', group: 'tilt', button: config.tiltButtonRight });
+  // Plunger and tilt events of every profile in use, each listed once per input
+  const profiles = config.eventButtons.slice(0, config.profileCount + 1);
+  for (const { event, group, feature } of INPUT_EVENTS) {
+    if (group === 'plunger' ? !config.enablePlunger : !config.accelerometer) continue;
+    for (const button of new Set(profiles.map(events => events[event]))) {
+      if (button < 32) buttons.push({ feature, group, button });
+    }
   }
 
   const nightModeIndex = getNightModeButtonIndex(config);

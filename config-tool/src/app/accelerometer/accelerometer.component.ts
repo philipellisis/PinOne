@@ -3,7 +3,7 @@ import { ComPortData, ConnectionService, MessageType } from '../shared/connectio
 import { Subscription } from 'rxjs';
 import { ADMIN } from '../shared/models';
 import { BoardConfiguration } from '../shared/board-configuration';
-import { getConflictMessagesForGroup } from '../shared/button-conflicts';
+import { INPUT_EVENTS } from '../shared/input-events';
 
 declare const window: any;
 
@@ -38,12 +38,8 @@ export class AccelerometerComponent implements OnInit, OnDestroy {
   ];
   pinsFacingUp: boolean = false;
   mountedOnSide: boolean = false;
-  tiltButtonEnabled: boolean = false;
   tiltSuppression: number = 0;
-  tiltButtonUp: number = 9;
-  tiltButtonDown: number = 10;
-  tiltButtonLeft: number = 11;
-  tiltButtonRight: number = 12;
+  tiltAssignments: string = 'none';
 
   velocityEnabled: boolean = false;
   velocityDecayTime: number = 100;
@@ -73,7 +69,6 @@ export class AccelerometerComponent implements OnInit, OnDestroy {
   comPortData: ComPortData | null = null;
 
   tiltSuppressionOptions: number[] = Array.from({ length: 256 }, (_, i) => i);
-  tiltDirectionButtonOptions: number[] = Array.from({ length: 32 }, (_, i) => i);
 
   constructor(private connectionService: ConnectionService, private cdr: ChangeDetectorRef) {}
 
@@ -99,12 +94,8 @@ export class AccelerometerComponent implements OnInit, OnDestroy {
         this.orientationDegrees = (this.config.orientationRotation % 72) * this.rotationStepDegrees;
         this.axisOffsetDegrees = this.stepsToSignedDegrees(this.config.axisRotationOffset);
 
-        this.tiltButtonEnabled = this.config.tiltButton === 23;
         this.tiltSuppression = this.config.tiltSuppression;
-        this.tiltButtonUp = this.config.tiltButtonUp;
-        this.tiltButtonDown = this.config.tiltButtonDown;
-        this.tiltButtonLeft = this.config.tiltButtonLeft;
-        this.tiltButtonRight = this.config.tiltButtonRight;
+        this.tiltAssignments = this.describeTiltAssignments(this.config);
 
         this.velocityEnabled = this.config.accelerometerVelocityEnabled;
         this.velocityDecayTime = Math.min(this.config.accelerometerVelocityDecayTime, 500);
@@ -221,12 +212,7 @@ export class AccelerometerComponent implements OnInit, OnDestroy {
       this.config.orientation = this.orientation;
       this.config.orientationRotation = this.degreesToSteps(this.orientationDegrees);
       this.config.axisRotationOffset = this.degreesToSteps(this.axisOffsetDegrees);
-      this.config.tiltButton = this.tiltButtonEnabled ? 23 : 24;
       this.config.tiltSuppression = this.tiltSuppression;
-      this.config.tiltButtonUp = this.tiltButtonUp;
-      this.config.tiltButtonDown = this.tiltButtonDown;
-      this.config.tiltButtonLeft = this.tiltButtonLeft;
-      this.config.tiltButtonRight = this.tiltButtonRight;
       this.config.accelerometerVelocityEnabled = this.velocityEnabled;
       this.config.accelerometerVelocityDecayTime = this.velocityDecayTime;
       this.config.accelerometerVelocityScale = this.velocityScale;
@@ -422,21 +408,12 @@ export class AccelerometerComponent implements OnInit, OnDestroy {
     return (wrapped >= 36 ? wrapped - 72 : wrapped) * this.rotationStepDegrees;
   }
 
-  get tiltButtonConflicts(): string[] {
-    if (!this.config || !this.tiltButtonEnabled) {
-      return [];
-    }
-    return getConflictMessagesForGroup(this.config, 'tilt');
-  }
-
-  get isTiltConfigurationIncomplete(): boolean {
-    if (!this.tiltButtonEnabled) {
-      return false;
-    }
-    return this.tiltButtonUp === undefined || this.tiltButtonUp === null ||
-           this.tiltButtonDown === undefined || this.tiltButtonDown === null ||
-           this.tiltButtonLeft === undefined || this.tiltButtonLeft === null ||
-           this.tiltButtonRight === undefined || this.tiltButtonRight === null;
+  // Default profile's tilt buttons, e.g. "Up: Input 26, Down: Input 25"
+  private describeTiltAssignments(config: BoardConfiguration): string {
+    return INPUT_EVENTS
+      .filter(e => e.group === 'tilt' && config.eventButtons[0][e.event] < 32)
+      .map(e => `${e.label.replace('Tilt ', '')}: Input ${config.eventButtons[0][e.event] + 1}`)
+      .join(', ') || 'none';
   }
 
   // The accelerometer chip responds on 0x6A or 0x6B depending on how its SA0 pin
