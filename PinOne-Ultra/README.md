@@ -85,7 +85,7 @@ The accelerometer driver ([MPU6050.cpp](MPU6050.cpp)) talks to the QMI8658 direc
 
 You can build and flash without the Arduino IDE using [arduino-cli](https://arduino.github.io/arduino-cli/).
 
-Run the compile and upload commands from this folder (`PinOne-V2`). Arduino requires the folder name to match `PinOne-V2.ino`, so don't rename it.
+Run the compile and upload commands from this folder (`PinOne-Ultra`). Arduino requires the folder name to match `PinOne-Ultra.ino`, so don't rename it.
 
 ### Install arduino-cli
 ```powershell
@@ -188,7 +188,7 @@ Presence of each PCA9685 board and the accelerometer (and the address it answere
 
 ## Firmware Version
 
-V2 reports version `3.4.0` to the config tool (V1 reported `2.2.0`).
+PinOne Ultra reports version `3.4.0` to the config tool (V1 reported `2.2.0`).
 
 ## Migration Notes
 

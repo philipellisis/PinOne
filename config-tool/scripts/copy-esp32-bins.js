@@ -15,7 +15,7 @@ function askContinue(message) {
   });
 }
 
-const MAIN_BIN_NAME = 'PinOne-V2.ino.bin';
+const MAIN_BIN_NAME = 'PinOne-Ultra.ino.bin';
 
 // Legacy Arduino IDE builds (and arduino-cli when --build-path is passed
 // explicitly) land directly in the OS temp dir, e.g. arduino_build_123456.
@@ -82,9 +82,9 @@ async function copyEsp32Bins() {
 
     // Files from the Arduino build temp folder
     const buildFiles = [
-      'PinOne-V2.ino.bootloader.bin',
-      'PinOne-V2.ino.partitions.bin',
-      'PinOne-V2.ino.bin',
+      'PinOne-Ultra.ino.bootloader.bin',
+      'PinOne-Ultra.ino.partitions.bin',
+      'PinOne-Ultra.ino.bin',
     ];
 
     // boot_app0.bin comes from the ESP32 SDK tools
@@ -98,9 +98,9 @@ async function copyEsp32Bins() {
     }
 
     // Validate freshness of the main .bin to ensure the build is recent
-    const mainBin = path.join(buildDir, 'PinOne-V2.ino.bin');
+    const mainBin = path.join(buildDir, 'PinOne-Ultra.ino.bin');
     if (!fs.existsSync(mainBin)) {
-      throw new Error(`PinOne-V2.ino.bin not found in ${buildDir}`);
+      throw new Error(`PinOne-Ultra.ino.bin not found in ${buildDir}`);
     }
 
     const stats = fs.statSync(mainBin);

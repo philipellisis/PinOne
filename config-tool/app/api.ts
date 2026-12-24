@@ -377,10 +377,10 @@ export const uploadBootloader = async (port: string, resetButton: boolean, mainW
     const resourcesPath = getResourcesPath();
     const esptoolPath = prepareEsptool();
 
-    const bootloaderBinPath = path.join(resourcesPath, 'PinOne-V2.ino.bootloader.bin');
-    const partitionsBinPath = path.join(resourcesPath, 'PinOne-V2.ino.partitions.bin');
+    const bootloaderBinPath = path.join(resourcesPath, 'PinOne-Ultra.ino.bootloader.bin');
+    const partitionsBinPath = path.join(resourcesPath, 'PinOne-Ultra.ino.partitions.bin');
     const bootApp0BinPath   = path.join(resourcesPath, 'boot_app0.bin');
-    const mainBinPath       = path.join(resourcesPath, 'PinOne-V2.ino.bin');
+    const mainBinPath       = path.join(resourcesPath, 'PinOne-Ultra.ino.bin');
 
     console.log('bootloaderPort:', bootloaderPort);
 

@@ -6,15 +6,15 @@ a "Version Mismatch" dialog if it differs from the tool's own, telling the user 
 firmware. So a bump always touches both parts of this repo and ends with a fresh firmware build
 bundled into the config tool.
 
-The firmware is in `PinOne-V2/` and the config tool is in `config-tool/`.
+The firmware is in `PinOne-Ultra/` and the config tool is in `config-tool/`.
 
 ## Steps
 
-1. **Firmware** (`PinOne-V2/`)
+1. **Firmware** (`PinOne-Ultra/`)
    - `Config.h`: change `#define FIRMWARE_VERSION "x.y.z"`. This one value is what the board
      reports to the tool (the `VERSION` admin command in `Communication.cpp`) and what it
      advertises over Bluetooth (device information revision strings).
-   - `README.md`: update the line "V2 reports version `x.y.z` to the config tool".
+   - `README.md`: update the line "PinOne Ultra reports version `x.y.z` to the config tool".
 
 2. **Config tool** (`config-tool/`)
    - `package.json`: the top-level `"version"` (line 3).
@@ -30,7 +30,7 @@ The firmware is in `PinOne-V2/` and the config tool is in `config-tool/`.
    `git grep -n "OLD_VERSION" -- package.json package-lock.json src` (for example `3\.2\.0`)
    should only match dependency lines in `package-lock.json`. Also search the
    firmware for the old version, from the repo root
-   (`git grep -n "OLD_VERSION" -- PinOne-V2`); it should find nothing.
+   (`git grep -n "OLD_VERSION" -- PinOne-Ultra`); it should find nothing.
 
 
 

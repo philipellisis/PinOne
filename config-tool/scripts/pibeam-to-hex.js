@@ -3,7 +3,7 @@
  * Converts a PiBeam (or any NEC/Samsung IR decoder) Address/Data capture into
  * the 32-bit hex "IR Code" value expected by the IR Config screen
  * (src/app/ir-config/ir-config.component.html), matching exactly how
- * PinOne-V2/IRTransmit.cpp packs/unpacks the 32-bit irCode field.
+ * PinOne-Ultra/IRTransmit.cpp packs/unpacks the 32-bit irCode field.
  *
  * Usage:
  *   node scripts/pibeam-to-hex.js --address 0004 --data 08
@@ -70,7 +70,7 @@ function encodeSamsung(address, command) {
 }
 
 // Mirrors IRTransmit::sendNEC()'s decision logic, so decoding a hex code
-// here tells you exactly which frame type PinOne-V2 will actually transmit.
+// here tells you exactly which frame type PinOne-Ultra will actually transmit.
 function decodeNEC(word) {
   const b0 = word & 0xff;
   const b1 = (word >> 8) & 0xff;
