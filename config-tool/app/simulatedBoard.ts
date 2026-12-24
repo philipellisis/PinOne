@@ -14,7 +14,7 @@ import { ADMIN } from './models';
  * short-circuit in api.ts).
  *
  * The messages mirror the current firmware:
- *   C,<642 config values>,E   config, layout as BoardConfiguration.stringToConfig
+ *   C,<643 config values>,E   config, layout as BoardConfiguration.stringToConfig
  *   V,x.y.z                   firmware version (the tool's own version, so no mismatch dialog)
  *   B,<32 buttons>,<lock>     button states plus the button lock flag
  *   O,<63 outputs>,<night>    output values plus the night mode flag
@@ -310,7 +310,7 @@ export class SimulatedBoard implements IBoard {
     }
 
     private createDefaultConfig(): string {
-        // 642 values + 'E' marker, laid out as BoardConfiguration.stringToConfig reads
+        // 643 values + 'E' marker, laid out as BoardConfiguration.stringToConfig reads
         // them and filled with the BoardConfiguration defaults. Hardware status
         // values report every board as detected so the docs show the full UI.
         const config: number[] = [];
@@ -406,6 +406,7 @@ export class SimulatedBoard implements IBoard {
         push(0);                           // artnetUniverse (639)
         push(1);                           // artnetFirstChannel (640)
         push(0);                           // usbXInputMode (641)
+        push(0);                           // plungerVelocityEnabled (642)
 
         return config.join(',') + ',E';
     }

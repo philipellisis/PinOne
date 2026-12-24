@@ -286,7 +286,7 @@ void BleController::begin() {
         setIdentityValue(_identityReport);
     } else {
         _hidDevice->setManufacturer("PinOne");
-        _hidDevice->setPnp(0x02, 0x39F5, 0x9208, 0x0100);  // Cleveland Software Design's assigned USB-IF vendor ID
+        _hidDevice->setPnp(0x02, 0x39F5, 0x9208, 0x0100);  // Cleveland Software Design's assigned USB-IF vendor ID; the product ID is not the USB one
         _hidDevice->setReportMap((uint8_t*)hidReportMap, sizeof(hidReportMap));
 
         _kbReport = _hidDevice->getInputReport(BLE_REPORT_ID_KEYBOARD);

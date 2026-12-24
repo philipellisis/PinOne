@@ -148,6 +148,7 @@ void Config::init() {
     bleRumblePwm = prefs.getBool("rumblePwm", bleRumblePwm);
     bleRumbleThreshold = validRumbleThreshold(prefs.getUChar("rumbleThresh", bleRumbleThreshold));
     usbXInputMode = prefs.getBool("usbXInput", usbXInputMode);
+    plungerVelocityEnabled = prefs.getBool("plgVelEn", plungerVelocityEnabled);
 
     wifiEnabled = prefs.getBool("wifiEn", wifiEnabled);
     loadStringPref("wifiSsid", wifiSsid, sizeof(wifiSsid));
@@ -246,6 +247,7 @@ void Config::saveConfig() {
 
     prefs.putUChar("dbncCount", buttonDebounceCounter);
     prefs.putBool("enPlunger", enablePlunger);
+    prefs.putBool("plgVelEn", plungerVelocityEnabled);
 
     prefs.putUChar("tiltSupp", tiltSuppress);
     prefs.putBool("lsAttract", lightShowAttractEnabled);
@@ -470,6 +472,7 @@ void Config::updateConfigFromSerial() {
     artnetFirstChannel = validArtnetChannel((uint16_t)readIntFromByte());
 
     usbXInputMode = blockRead();
+    plungerVelocityEnabled = blockRead();
 
     blockRead(); // end marker, already checked by receiveConfig()
 
@@ -606,6 +609,7 @@ void Config::sendConfig() {
     printIntComma(artnetFirstChannel);
 
     printComma(usbXInputMode);
+    printComma(plungerVelocityEnabled);
 
     ConfigOut.print(F("E\r\n"));
     ConfigOut.flush();

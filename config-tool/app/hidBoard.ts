@@ -4,8 +4,8 @@ import { IBoard } from './boardInterface';
 import { ADMIN } from './models';
 import { PINONE_VENDOR_ID, PINONE_USB_PRODUCT_IDS } from './pinOneUsbIds';
 
-// Must match firmware UsbHid.cpp: USB.VID(0x39F5) / USB.PID(0x9208, or 0x9209 in
-// XInput mode, which keeps the same config channel), and the
+// Must match firmware UsbHid.cpp: USB.VID(0x39F5) / USB.PID(0x920A; 0x9208 up
+// to 3.4.1; 0x9209 in XInput mode, which keeps the same config channel), and the
 // USBHIDVendor channel's report ID (HID_REPORT_ID_VENDOR = 6, from the
 // ESP32 core's USBHID.h report-id enum), constructed with prepend_size=true
 // so every device->host report's 2nd byte is the count of valid payload

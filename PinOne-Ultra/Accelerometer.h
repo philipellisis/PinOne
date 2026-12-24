@@ -21,6 +21,10 @@ class Accelerometer {
     // by 32767 / accelerometerMax
     int16_t getXAxis() const { return clampToInt16(static_cast<float>(xValue) * xAxisScale); }
     int16_t getYAxis() const { return clampToInt16(static_cast<float>(yValue) * yAxisScale); }
+    // The acceleration, in cm/s^2, that a full-scale axis value (32767) stands for when
+    // maxCounts (accelerometerMax) sensor counts are scaled to it. Uses only the config,
+    // so it can be called before init().
+    int16_t getFullScaleCmPerSec2(int maxCounts) const;
     void applyOrientationTransform(int16_t& x, int16_t& y);
     int16_t getRawAccelValue();
     int16_t getRawAccelValueY();

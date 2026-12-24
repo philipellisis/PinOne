@@ -356,6 +356,11 @@ float Accelerometer::getGRange() const {
   }
 }
 
+// With the soft limit on, this holds for readings below the knee.
+int16_t Accelerometer::getFullScaleCmPerSec2(int maxCounts) const {
+  return clampToInt16(maxCounts * (getGRange() / 32768.0f) * 980.665f);
+}
+
 // Reset the velocity integrator. This should be called whenever a gap in
 // readings (centering, mode changes, startup) would otherwise be mistaken
 // for real elapsed time by updateVelocity().

@@ -7,7 +7,7 @@
 #define BLE_AXIS_COUNT 4
 
 // Reported to the config tool and over Bluetooth
-#define FIRMWARE_VERSION "3.4.1"
+#define FIRMWARE_VERSION "4.0.0"
 
 class Config {
 
@@ -220,6 +220,8 @@ class Config {
     // input profiles - profiles only change which keys are mapped.
     unsigned char disableButtonPressWhenKeyboardEnabled = 1;
     bool enablePlunger = true;
+    // Also report how fast the plunger is moving, on the Rz axis (see Plunger::measureVelocity)
+    bool plungerVelocityEnabled = false;
     bool bluetoothEnable = false;
 
     unsigned char tiltSuppress = 10;
@@ -263,7 +265,7 @@ class Config {
 
   private:
     // must match the size of toConfigBytes() in the config tool; the last byte is the end marker
-    static const uint16_t CONFIG_TRANSFER_SIZE = 716;
+    static const uint16_t CONFIG_TRANSFER_SIZE = 717;
     static const unsigned char CONFIG_END_MARKER = 42;
     unsigned char configTransfer[CONFIG_TRANSFER_SIZE];
     uint16_t configTransferPos = 0;

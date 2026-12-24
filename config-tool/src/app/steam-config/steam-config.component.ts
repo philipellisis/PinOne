@@ -234,8 +234,9 @@ export class SteamConfigComponent implements OnInit, OnDestroy {
 
     // The GUID and crc hold SDL's CRC-16 of the board's USB manufacturer and HID
     // interface names, "PinOne PinOne Ultra" (see nameHidInterfaces() in the firmware's
-    // UsbHid.cpp). sendVDFFile() adds entries for the name used up to firmware 3.4.0.
-    str.push('0300d335f53900000892000000000000,PinOne Ultra,crc:35d3,platform:Windows,');
+    // UsbHid.cpp), and the GUID its USB vendor and product IDs (39F5 and 920A, low byte
+    // first). sendVDFFile() adds entries for older firmware.
+    str.push('0300d335f53900000a92000000000000,PinOne Ultra,crc:35d3,platform:Windows,');
 
     const controls = this.selectedValues;
 
@@ -320,11 +321,10 @@ export class SteamConfigComponent implements OnInit, OnDestroy {
   buildBleSteamSettings(): string {
     const str: string[] = [];
 
-    // BLE uses VID 0x39F5 / PID 0x9208 — same VID/PID reported over USB.
+    // BLE uses VID 0x39F5 / PID 0x9208 (USB has its own PID since firmware 4.0.0).
     // SDL GUID: prefix 05000000 (BLE HID on Windows), VID f539, PID 0892
-    // (little-endian).  Distinct from USB (prefix 03000000) purely by the
-    // bus-type byte, so Steam stores separate controller profiles for
-    // each connection type.
+    // (little-endian).  Distinct from USB by the bus-type byte (03 there) and PID, so
+    // Steam stores separate controller profiles for each connection type.
     str.push('05000000f53900000892000000000000,PinOne BLE,platform:Windows,');
 
     // ---- Buttons (fixed by GP_BTN_* bitmasks in BleHidController.h) ----

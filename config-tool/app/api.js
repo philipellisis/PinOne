@@ -26,7 +26,7 @@ const pinOneUsbIds_1 = require("./pinOneUsbIds");
 const BLE_OUTPUT_REPORT_ID = 3;
 // VID/PID used by the ESP32 BLE device (fixed in firmware, independent of device name)
 const BLE_VENDOR_ID = pinOneUsbIds_1.PINONE_VENDOR_ID;
-const BLE_PRODUCT_ID = pinOneUsbIds_1.PINONE_PRODUCT_ID;
+const BLE_PRODUCT_ID = pinOneUsbIds_1.PINONE_BLE_PRODUCT_ID;
 let board = boardFactory_1.BoardFactory.createBoard();
 const disconnectFromBoard = () => __awaiter(void 0, void 0, void 0, function* () {
     // Also when not open: close() stops the reconnect polling and a reset in progress
@@ -219,7 +219,7 @@ const sendVDFFile = (tbSteamSettings, tbVDFFile, bleSettings) => __awaiter(void 
     const filePath = tbVDFFile.trim();
     const appendString = tbSteamSettings;
     // Start of the USB entry built by the Steam config page
-    const usbMappingId = "0300d335f53900000892000000000000,PinOne Ultra,crc:35d3";
+    const usbMappingId = "0300d335f53900000a92000000000000,PinOne Ultra,crc:35d3";
     // Check if the file exists
     if (!fs.existsSync(filePath)) {
         return false;
@@ -243,6 +243,8 @@ const sendVDFFile = (tbSteamSettings, tbVDFFile, bleSettings) => __awaiter(void 
             if (line.includes("SDL_GamepadBind")) {
                 // USB entry (primary)
                 modifiedLines.push(appendString);
+                // Same mappings for firmware 3.4.1, which had product ID 0x9208
+                modifiedLines.push(appendString.replace(usbMappingId, "0300d335f53900000892000000000000,PinOne Ultra,crc:35d3"));
                 // Same mappings for firmware up to 3.4.0, which reported the name "PinOne V2"
                 modifiedLines.push(appendString.replace(usbMappingId, "03006481f53900000892000000000000,PinOne V2,crc:8164"));
                 // BT-classic entry (same mappings, different GUID crc so Steam treats
@@ -545,8 +547,8 @@ fi
 });
 exports.createFirmwareUpdateFiles = createFirmwareUpdateFiles;
 // Resets the PinOne's USB device entries in Windows Device Manager by finding
-// every device instance matching the PinOne USB VID/PID (0E8F/9207) and
-// removing it via pnputil. Windows re-creates the entries fresh the next
+// every device instance with a PinOne USB VID/PID (39F5/92xx, or 0E8F/9207 on
+// older boards) and removing it via pnputil. Bluetooth entries are left alone. Windows re-creates the entries fresh the next
 // time the device is plugged in. Requires administrator privileges, so the
 // actual work runs in an elevated PowerShell process (triggers a UAC prompt)
 // while this process waits for it to finish and reads back the result.
@@ -567,7 +569,7 @@ try {
     foreach ($line in $output) {
         if ($line -match '^Instance ID:\\s*(.+)$') {
             $id = $matches[1].Trim()
-            if ($id -match '9207') { $ids += $id }
+            if ($id -match 'VID_(39F5&PID_92[0-9A-F]{2}|0E8F&PID_9207)') { $ids += $id }
         }
     }
     foreach ($id in $ids) {

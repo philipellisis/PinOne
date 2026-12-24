@@ -138,9 +138,51 @@ Windows may keep showing an old name until the board is unplugged and plugged ba
 If it's really stuck, delete the matching
 `HKEY_CURRENT_USER\...\DirectInput\VID_xxxx&PID_xxxx` registry key.
 
-Windows also caches DirectInput calibration/layout per VID+PID. While the HID
-report descriptor is still changing, the PID in `usbHidSetup()` is bumped so
-Windows builds a fresh cache rather than reusing a stale one.
+### USB Product ID
+
+Windows also caches DirectInput calibration/layout per VID+PID, so the PID
+(`PINONE_USB_PID` in [UsbHid.h](UsbHid.h)) is bumped when the HID report descriptor
+changes, and Windows builds a fresh cache rather than reusing a stale one. It is `0x920A`
+from 4.0.0, where Rz went from 8 to 16 bits and the nudge axes got units; it was `0x9208`
+before. XInput mode uses `0x9209`, and Bluetooth still uses `0x9208`.
+
+When bumping it:
+
+- Stay in the `0x92xx` family. libdof accepts any of those since November 25, 2026
+  ([#81](https://github.com/vpinball/libdof/pull/81)); older libdof builds only find `0x9208`.
+- In the config tool, update `app/pinOneUsbIds.ts` and `connect.component.ts`, keeping the
+  old PIDs in the lists so boards with older firmware can still be updated.
+- The PID is part of the Steam mapping's ID, so update `steam-config.component.ts` and
+  `sendVDFFile()` in `app/api.ts`. Customers have to save their Steam config again.
+
+## Nudge Scale and Plunger Velocity
+
+**Nudge scale.** The nudge axes reach full scale (32767) at the Max set in the config tool.
+The HID report descriptor says what acceleration that is, so a host can work in real units
+instead of a hand-tuned sensitivity
+([issue #5](https://github.com/philipellisis/PinOne/issues/5)). It is built at boot by
+[GamepadDescriptor.h](GamepadDescriptor.h):
+
+- On the axes assigned to nudge left/right and up/down, `PHYSICAL_MINIMUM/MAXIMUM` is
+  ± `Max × range in g / 32768 × 980.665`, and `UNIT` is `0xE011` with exponent 0: cm/s²
+  (the SI length unit in HID is the centimetre). The defaults, 280 at ±16 g, give ±134 cm/s².
+- The values sent are the same as before. Hosts that ignore the units see no difference.
+- With the soft limit on, the scale holds for readings below the knee.
+- The host reads the descriptor when the board connects, so after changing Max, the G range
+  or the nudge axes, **restart the board** to declare the new scale.
+- No units are declared when the accelerometer is turned off. The Bluetooth and XInput
+  modes don't declare any.
+
+**Plunger velocity.** Optional (config tool, Plunger page), off by default. VPX takes the
+plunger's speed from an axis of its own, not from units in the descriptor, so the board
+measures it and reports it on Rz:
+
+- Units are Pinscape's: axis units per 10 ms, positive when pulling back, where 32767 is the
+  travel from rest to fully pulled back.
+- After a release, the speed at which the plunger passed the rest position is held for 40 ms
+  so the host can't miss it.
+- In VPX 10.8.1+: Plunger Settings, choose Rz as the plunger's **Velocity sensor**, with
+  **Sensor unit** "12.5 p.u/s [Pinscape plunger velocity]".
 
 ## External Hardware
 
@@ -158,8 +200,8 @@ Presence of each PCA9685 board and the accelerometer (and the address it answere
 
 - **Inputs**: 24 physical buttons (shift registers) + 8 shifted/virtual buttons (buttons 5-12 become buttons 25-32 while the shift button is held), analog plunger, 2-axis accelerometer nudge
 - **Outputs**: 15 direct PWM outputs (8 LEDC + 7 MCPWM) + 48 PCA9685 channels = 63 total. Per-output type (none/noisy/light show/shared), max on-level, max on-time and PWM vs. on/off mode
-- **USB HID**: Gamepad (32 buttons, X/Y/Rx/Ry/Z axes at 16-bit, Rz 8-bit, 2 hat switches) + Keyboard + Consumer Control + a raw vendor HID channel for the config tool
-- **Plunger**: calibrated min/mid/max in mV, quick-release detection, optional launch-button press at the end positions
+- **USB HID**: Gamepad (32 buttons, X/Y/Rx/Ry/Z/Rz axes at 16-bit, 2 hat switches) + Keyboard + Consumer Control + a raw vendor HID channel for the config tool
+- **Plunger**: calibrated min/mid/max in mV, quick-release detection, optional launch-button press at the end positions, optional velocity output on Rz (see [Nudge Scale and Plunger Velocity](#nudge-scale-and-plunger-velocity))
 - **Accelerometer**: X/Y position on the gamepad X/Y axes by default, with adjustable range, dead zone, orientation (board rotation in 5° steps, pins up, mounted on side), auto-centering, tilt buttons, and optional velocity output on Rx/Ry by default. The USB axis for nudge left/right, nudge up/down, plunger and both velocity axes is chosen on the config tool's Inputs page (X, Y, Z, Rx or Ry; defaults X, Y, Z, Rx, Ry)
 - **Input profiles**: up to 4 keyboard-mapping profiles, switched by holding a configurable button, with output pulses/light flash to confirm the active profile
 - **BLE HID**: Xbox-style gamepad + keyboard + DOF output report, native NimBLE; device name and button map are configurable. Both BLE profiles use the Xbox stick layout (left X/Y = X/Y, right X/Y = Z/Rz, triggers on Rx/Ry), and the config tool's Game Controller page picks which stick axis carries nudge left/right, nudge up/down and the plunger (defaults left X, left Y, right Y). Hosts paired before this layout change need to be re-paired
@@ -175,7 +217,7 @@ Presence of each PCA9685 board and the accelerometer (and the address it answere
 
 ## Firmware Version
 
-PinOne Ultra reports version `3.4.1` to the config tool (V1 reported `2.2.0`).
+PinOne Ultra reports version `4.0.0` to the config tool (V1 reported `2.2.0`).
 
 ## Migration Notes
 

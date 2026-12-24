@@ -12,13 +12,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import * as HID from 'node-hid';
-import { PINONE_VENDOR_ID, PINONE_PRODUCT_ID } from './pinOneUsbIds';
+import { PINONE_VENDOR_ID, PINONE_BLE_PRODUCT_ID } from './pinOneUsbIds';
 
 // HID report ID of the DOF-compatible output report on the PinOne ESP32
 const BLE_OUTPUT_REPORT_ID = 3;
 // VID/PID used by the ESP32 BLE device (fixed in firmware, independent of device name)
 const BLE_VENDOR_ID  = PINONE_VENDOR_ID;
-const BLE_PRODUCT_ID = PINONE_PRODUCT_ID;
+const BLE_PRODUCT_ID = PINONE_BLE_PRODUCT_ID;
 
 let board: IBoard = BoardFactory.createBoard()
 
@@ -229,7 +229,7 @@ export const sendVDFFile = async (tbSteamSettings: string, tbVDFFile: string, bl
   const filePath = tbVDFFile.trim();
   const appendString = tbSteamSettings;
   // Start of the USB entry built by the Steam config page
-  const usbMappingId = "0300d335f53900000892000000000000,PinOne Ultra,crc:35d3";
+  const usbMappingId = "0300d335f53900000a92000000000000,PinOne Ultra,crc:35d3";
 
   // Check if the file exists
   if (!fs.existsSync(filePath)) {
@@ -257,6 +257,11 @@ export const sendVDFFile = async (tbSteamSettings: string, tbVDFFile: string, bl
       if (line.includes("SDL_GamepadBind")) {
         // USB entry (primary)
         modifiedLines.push(appendString);
+        // Same mappings for firmware 3.4.1, which had product ID 0x9208
+        modifiedLines.push(appendString.replace(
+          usbMappingId,
+          "0300d335f53900000892000000000000,PinOne Ultra,crc:35d3"
+        ));
         // Same mappings for firmware up to 3.4.0, which reported the name "PinOne V2"
         modifiedLines.push(appendString.replace(
           usbMappingId,
@@ -583,8 +588,8 @@ fi
 }
 
 // Resets the PinOne's USB device entries in Windows Device Manager by finding
-// every device instance matching the PinOne USB VID/PID (0E8F/9207) and
-// removing it via pnputil. Windows re-creates the entries fresh the next
+// every device instance with a PinOne USB VID/PID (39F5/92xx, or 0E8F/9207 on
+// older boards) and removing it via pnputil. Bluetooth entries are left alone. Windows re-creates the entries fresh the next
 // time the device is plugged in. Requires administrator privileges, so the
 // actual work runs in an elevated PowerShell process (triggers a UAC prompt)
 // while this process waits for it to finish and reads back the result.
@@ -607,7 +612,7 @@ try {
     foreach ($line in $output) {
         if ($line -match '^Instance ID:\\s*(.+)$') {
             $id = $matches[1].Trim()
-            if ($id -match '9207') { $ids += $id }
+            if ($id -match 'VID_(39F5&PID_92[0-9A-F]{2}|0E8F&PID_9207)') { $ids += $id }
         }
     }
     foreach ($id in $ids) {

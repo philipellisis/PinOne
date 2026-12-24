@@ -10,6 +10,11 @@
 #include "USBHID.h"
 #include "USBHIDVendor.h"
 
+// USB product ID in normal mode (XInput mode has its own, PINONE_XINPUT_PID). Keep it in
+// the 0x92xx family, which is what libdof looks for. 0x9208 was used up to firmware
+// 3.4.1, and Bluetooth still uses it.
+#define PINONE_USB_PID 0x920A
+
 // Media key constants (same as V1)
 #define MEDIA_VOLUME_MUTE    0xE2
 #define MEDIA_VOLUME_DOWN    0xEA
@@ -20,7 +25,7 @@ inline uint8_t KeyboardKeycode(uint8_t key) {
     return key;
 }
 
-// Gamepad report structure (matches V1 HID report layout exactly)
+// Gamepad report structure (must match the descriptor in GamepadDescriptor.h)
 typedef union __attribute__((packed)) {
     uint32_t buttons;
     struct __attribute__((packed)) {
@@ -65,20 +70,22 @@ typedef union __attribute__((packed)) {
         int16_t rxAxis;
         int16_t ryAxis;
         int16_t zAxis;
-        int8_t rzAxis;
+        int16_t rzAxis;
         uint8_t dPad1 : 4;
         uint8_t dPad2 : 4;
     };
 } HID_GamepadReport_Data_t;
 
-// Custom HID device for the gamepad report descriptor (matches V1 exactly)
+// Custom HID device for the gamepad report descriptor
 class MinimalGamepad : public USBHIDDevice {
 public:
     MinimalGamepad();
 
     void begin();
-    // axis: 0 = X, 1 = Y, 2 = Z, 3 = Rx, 4 = Ry (the 16-bit axes)
+    // axis: 0 = X, 1 = Y, 2 = Z, 3 = Rx, 4 = Ry, 5 = Rz (GamepadAxis)
     void setAxis(uint8_t axis, int16_t value);
+    // Same, but leaves it to go out with the next report. False for an unknown axis.
+    bool stageAxis(uint8_t axis, int16_t value);
     // Zero every axis without sending a report
     void resetAxes();
     void press(uint8_t button);
@@ -187,6 +194,7 @@ extern volatile uint32_t g_lastVendorTxMs;
 
 // Call before USB.begin(): registers HID + CDC, sets VID/PID. xinput = enumerate
 // as an XInput controller in place of the HID joystick (see XInput.h).
+// Needs config.init() first: the joystick descriptor depends on the settings.
 void usbHidSetup(bool xinput);
 void usbHidStart();  // Call after USB.begin() — opens HID endpoints
 // True when usbHidSetup() started the board in XInput mode

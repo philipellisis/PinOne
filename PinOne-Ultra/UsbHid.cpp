@@ -1,60 +1,10 @@
 #include "UsbHid.h"
 #include "Enums.h"
 #include "XInput.h"
+#include "GamepadDescriptor.h"
+#include "Globals.h"
 #include "esp32-hal-tinyusb.h"
 #include <string.h>
-
-// HID Report Descriptor for Gamepad (identical to V1 MinimalHID)
-static const uint8_t _hidReportDescriptorGamepad[] = {
-    /* Gamepad with 32 buttons and 6 axis*/
-    0x05, 0x01,                    /* USAGE_PAGE (Generic Desktop) */
-    0x09, 0x04,                    /* USAGE (Joystick) */
-    0xa1, 0x01,                    /* COLLECTION (Application) */
-    0x85, 0x01,                    /*   REPORT_ID (1) */
-    /* 32 Buttons */
-    0x05, 0x09,                    /*   USAGE_PAGE (Button) */
-    0x19, 0x01,                    /*   USAGE_MINIMUM (Button 1) */
-    0x29, 0x20,                    /*   USAGE_MAXIMUM (Button 32) */
-    0x15, 0x00,                    /*   LOGICAL_MINIMUM (0) */
-    0x25, 0x01,                    /*   LOGICAL_MAXIMUM (1) */
-    0x75, 0x01,                    /*   REPORT_SIZE (1) */
-    0x95, 0x20,                    /*   REPORT_COUNT (32) */
-    0x81, 0x02,                    /*   INPUT (Data,Var,Abs) */
-    /* 4 16bit Axis */
-    0x05, 0x01,                    /*   USAGE_PAGE (Generic Desktop) */
-    0xa1, 0x00,                    /*   COLLECTION (Physical) */
-    0x09, 0x30,                    /*     USAGE (X) */
-    0x09, 0x31,                    /*     USAGE (Y) */
-    0x09, 0x33,                    /*     USAGE (Rx) */
-    0x09, 0x34,                    /*     USAGE (Ry) */
-    0x16, 0x00, 0x80,              /*     LOGICAL_MINIMUM (-32768) */
-    0x26, 0xFF, 0x7F,              /*     LOGICAL_MAXIMUM (32767) */
-    0x75, 0x10,                    /*     REPORT_SIZE (16) */
-    0x95, 0x04,                    /*     REPORT_COUNT (4) */
-    0x81, 0x02,                    /*     INPUT (Data,Var,Abs) */
-    /* 2 8bit Axis */
-    0x09, 0x32,                    /*     USAGE (Z) */
-    0x09, 0x35,                    /*     USAGE (Rz) */
-    0x15, 0x80,                    /*     LOGICAL_MINIMUM (-128) */
-    0x25, 0x7F,                    /*     LOGICAL_MAXIMUM (127) */
-    0x75, 0x08,                    /*     REPORT_SIZE (8) */
-    0x95, 0x02,                    /*     REPORT_COUNT (2) */
-    0x81, 0x02,                    /*     INPUT (Data,Var,Abs) */
-    0xc0,                          /*   END_COLLECTION */
-    /* 2 Hat Switches */
-    0x05, 0x01,                    /*   USAGE_PAGE (Generic Desktop) */
-    0x09, 0x39,                    /*   USAGE (Hat switch) */
-    0x09, 0x39,                    /*   USAGE (Hat switch) */
-    0x15, 0x01,                    /*   LOGICAL_MINIMUM (1) */
-    0x25, 0x08,                    /*   LOGICAL_MAXIMUM (8) */
-    0x35, 0x00,                    /*   PHYSICAL_MINIMUM (0) */
-    0x46, 0x3B, 0x01,              /*   PHYSICAL_MAXIMUM (315) */
-    0x65, 0x14,                    /*   UNIT (Eng Rot: Degree) */
-    0x75, 0x04,                    /*   REPORT_SIZE (4) */
-    0x95, 0x02,                    /*   REPORT_COUNT (2) */
-    0x81, 0x42,                    /*   INPUT (Data,Var,Abs,Null) */
-    0xc0                           /* END_COLLECTION */
-};
 
 // HID Report Descriptor for Boot Keyboard (identical to V1)
 static const uint8_t _hidReportDescriptorKeyboard[] = {
@@ -120,41 +70,11 @@ static const uint8_t _hidReportDescriptorConsumer[] = {
     0xc0                           // END_COLLECTION
 };
 
-// Combined descriptor for TinyUSB composite device
-static const uint8_t _combinedReportDescriptor[] = {
-    // Include all three descriptors sequentially
-    // Gamepad (Report ID 1)
-    0x05, 0x01, 0x09, 0x04, 0xa1, 0x01, 0x85, 0x01,
-    0x05, 0x09, 0x19, 0x01, 0x29, 0x20, 0x15, 0x00,
-    0x25, 0x01, 0x75, 0x01, 0x95, 0x20, 0x81, 0x02,
-    0x05, 0x01, 0xa1, 0x00, 0x09, 0x30, 0x09, 0x31,
-    0x09, 0x33, 0x09, 0x34, 0x16, 0x00, 0x80, 0x26,
-    0xFF, 0x7F, 0x75, 0x10, 0x95, 0x04, 0x81, 0x02,
-    0x09, 0x32, 0x16, 0x00, 0x80, 0x26, 0xFF, 0x7F,
-    0x75, 0x10, 0x95, 0x01, 0x81, 0x02,
-    0x09, 0x35, 0x15, 0x80, 0x25, 0x7F,
-    0x75, 0x08, 0x95, 0x01, 0x81, 0x02, 0xc0,
-    0x05, 0x01, 0x09, 0x39, 0x09, 0x39, 0x15, 0x01,
-    0x25, 0x08, 0x35, 0x00, 0x46, 0x3B, 0x01, 0x65, 0x14,
-    0x75, 0x04, 0x95, 0x02, 0x81, 0x42,
-    0xc0,
-    // Consumer Control (Report ID 2)
-    0x05, 0x0c, 0x09, 0x01, 0xa1, 0x01, 0x85, 0x02,
-    0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A,
-    0xFF, 0x03, 0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
-    0xc0,
-    // Keyboard (Report ID 3)
-    0x05, 0x01, 0x09, 0x06, 0xa1, 0x01, 0x85, 0x03,
-    0x05, 0x07, 0x19, 0xe0, 0x29, 0xe7, 0x15, 0x00,
-    0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
-    0x95, 0x01, 0x75, 0x08, 0x81, 0x03,
-    0x95, 0x05, 0x75, 0x01, 0x05, 0x08, 0x19, 0x01,
-    0x29, 0x05, 0x91, 0x02,
-    0x95, 0x01, 0x75, 0x03, 0x91, 0x03,
-    0x95, 0x06, 0x75, 0x08, 0x15, 0x00, 0x26, 0xFF, 0x00,
-    0x05, 0x07, 0x19, 0x00, 0x29, 0xFF, 0x81, 0x00,
-    0xc0
-};
+// Normal mode's whole report descriptor: joystick (built at boot, see
+// GamepadDescriptor.h), then consumer control and keyboard
+static uint8_t s_reportDescriptor[GAMEPAD_DESCRIPTOR_MAX_LEN + sizeof(_hidReportDescriptorConsumer) +
+                                  sizeof(_hidReportDescriptorKeyboard)];
+static uint16_t s_reportDescriptorLen = 0;
 
 static USBHID HID;
 USBCDC ComSerial;
@@ -233,6 +153,24 @@ bool usbXInputActive() {
     return s_xinputMode;
 }
 
+// Declares the acceleration each nudge axis stands for. This follows the settings the
+// board started with: the host reads the descriptor once, when the board connects, so
+// a changed axis, range or Max value is only declared after a restart.
+static void buildReportDescriptor() {
+    int16_t fullScale[GAMEPAD_AXIS_COUNT] = {0};
+    if (config.accelerometer > 0) {
+        fullScale[config.usbNudgeXAxis] = accel.getFullScaleCmPerSec2(config.accelerometerMax);
+        fullScale[config.usbNudgeYAxis] = accel.getFullScaleCmPerSec2(config.accelerometerMaxY);
+    }
+    uint8_t* p = s_reportDescriptor;
+    p += buildGamepadDescriptor(p, fullScale);
+    memcpy(p, _hidReportDescriptorConsumer, sizeof(_hidReportDescriptorConsumer));
+    p += sizeof(_hidReportDescriptorConsumer);
+    memcpy(p, _hidReportDescriptorKeyboard, sizeof(_hidReportDescriptorKeyboard));
+    p += sizeof(_hidReportDescriptorKeyboard);
+    s_reportDescriptorLen = p - s_reportDescriptor;
+}
+
 uint16_t MinimalGamepad::_onGetDescriptor(uint8_t* buffer) {
     if (s_xinputMode) {
         memcpy(buffer, _hidReportDescriptorConsumer, sizeof(_hidReportDescriptorConsumer));
@@ -240,20 +178,25 @@ uint16_t MinimalGamepad::_onGetDescriptor(uint8_t* buffer) {
                sizeof(_hidReportDescriptorKeyboard));
         return XINPUT_MODE_DESCRIPTOR_LEN;
     }
-    memcpy(buffer, _combinedReportDescriptor, sizeof(_combinedReportDescriptor));
-    return sizeof(_combinedReportDescriptor);
+    memcpy(buffer, s_reportDescriptor, s_reportDescriptorLen);
+    return s_reportDescriptorLen;
+}
+
+bool MinimalGamepad::stageAxis(uint8_t axis, int16_t value) {
+    switch (axis) {
+        case GAMEPAD_AXIS_X: _report.xAxis = value; break;
+        case GAMEPAD_AXIS_Y: _report.yAxis = value; break;
+        case GAMEPAD_AXIS_Z: _report.zAxis = value; break;
+        case GAMEPAD_AXIS_RX: _report.rxAxis = value; break;
+        case GAMEPAD_AXIS_RY: _report.ryAxis = value; break;
+        case GAMEPAD_AXIS_RZ: _report.rzAxis = value; break;
+        default: return false;
+    }
+    return true;
 }
 
 void MinimalGamepad::setAxis(uint8_t axis, int16_t value) {
-    switch (axis) {
-        case 0: _report.xAxis = value; break;
-        case 1: _report.yAxis = value; break;
-        case 2: _report.zAxis = value; break;
-        case 3: _report.rxAxis = value; break;
-        case 4: _report.ryAxis = value; break;
-        default: return;
-    }
-    write();
+    if (stageAxis(axis, value)) write();
 }
 
 void MinimalGamepad::resetAxes() {
@@ -262,6 +205,7 @@ void MinimalGamepad::resetAxes() {
     _report.zAxis = 0;
     _report.rxAxis = 0;
     _report.ryAxis = 0;
+    _report.rzAxis = 0;
 }
 
 void MinimalGamepad::press(uint8_t button) {
@@ -469,7 +413,8 @@ SingleConsumerClass SingleConsumer;
 
 void usbHidSetup(bool xinput) {
     s_xinputMode = xinput;
-    HID.addDevice(&Gamepad1, xinput ? XINPUT_MODE_DESCRIPTOR_LEN : sizeof(_combinedReportDescriptor));
+    buildReportDescriptor();
+    HID.addDevice(&Gamepad1, xinput ? XINPUT_MODE_DESCRIPTOR_LEN : s_reportDescriptorLen);
     USB.VID(0x39F5);  // Cleveland Software Design's assigned USB-IF vendor ID
     if (xinput) {
         XInputPad.setup();
@@ -481,10 +426,9 @@ void usbHidSetup(bool xinput) {
     } else {
         // NOTE: Windows caches DirectInput calibration/layout per VID+PID under
         // HKCU\...\MediaProperties\PrivateProperties\DirectInput\VID_xxxx&PID_xxxx.
-        // While the HID report descriptor above is still changing, bump this PID so
-        // Windows builds a fresh cache instead of reusing a stale one (which forces
-        // a manual registry-key delete). Freeze it once the descriptor is final.
-        USB.PID(0x9208);
+        // So bump this PID when the HID report descriptor changes, or Windows can reuse
+        // a stale cache (see "USB Product ID" in README.md for what else has to change).
+        USB.PID(PINONE_USB_PID);
         USB.productName("PinOne Ultra");
     }
     USB.manufacturerName("PinOne");

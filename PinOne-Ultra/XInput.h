@@ -17,8 +17,8 @@
 // after a restart. Holding any button at power-up boots in normal mode instead.
 
 // A product ID of its own, so Windows never applies the driver bindings and
-// caches it keeps for the normal HID composite (0x9208) to this one. The config
-// tool accepts both.
+// caches it keeps for the normal HID composite (PINONE_USB_PID) to this one. The
+// config tool accepts both.
 #define PINONE_XINPUT_PID 0x9209
 
 // Length of the interface + vendor + two endpoint descriptors

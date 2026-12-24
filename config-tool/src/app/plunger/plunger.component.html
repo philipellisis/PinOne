@@ -143,6 +143,12 @@
 
             </mat-slide-toggle>
           </div>
+
+          <div class="checkbox-container">
+            <mat-label>Enable Velocity Output (Rz)</mat-label>
+            <mat-slide-toggle [(ngModel)]="velocityEnabled" (change)="updateConfig()" matTooltip="Also reports how fast the plunger is moving, on the Rz USB axis, so VPX 10.8.1+ launches the ball at the measured speed. In VPX, open Plunger Settings, choose the Rz axis as the plunger's Velocity sensor, and set its Sensor unit to '12.5 p.u/s [Pinscape plunger velocity]'.">
+            </mat-slide-toggle>
+          </div>
         </div>
 
 

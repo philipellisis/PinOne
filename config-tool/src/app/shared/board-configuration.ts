@@ -155,6 +155,9 @@ export class BoardConfiguration {
   lowLatencyMode: boolean = false;
   plungerRestingDeadZone: number = 50;
 
+  // Also report the plunger velocity, on the Rz gamepad axis (VPX plunger "Velocity sensor")
+  plungerVelocityEnabled: boolean = false;
+
   // Velocity-based accelerometer input (VP "Accelerometer Velocity Input" feature).
   // When enabled, in addition to the usual raw acceleration on X/Y, the board
   // reports integrated velocity on the Rx/Ry gamepad axes.
@@ -349,6 +352,7 @@ export class BoardConfiguration {
     this.blePlungerAxis = board.blePlungerAxis;
     this.lowLatencyMode = board.lowLatencyMode;
     this.plungerRestingDeadZone = board.plungerRestingDeadZone;
+    this.plungerVelocityEnabled = board.plungerVelocityEnabled;
     this.accelerometerVelocityEnabled = board.accelerometerVelocityEnabled;
     this.accelerometerVelocityDecayTime = board.accelerometerVelocityDecayTime;
     this.accelerometerVelocityScale = board.accelerometerVelocityScale;
@@ -525,7 +529,7 @@ export class BoardConfiguration {
     return new Uint8Array(buffer);            // Return a Uint8Array view of the buffer
   }
   toConfigBytes(): Uint8Array {
-    const configArray = new Uint8Array(716);
+    const configArray = new Uint8Array(717);
     configArray.set(this.toySpecialOption, 0);
     configArray.set(this.turnOffState, 63);
     configArray.set(this.maxOutputState, 126);
@@ -691,7 +695,9 @@ export class BoardConfiguration {
 
     configArray[714] = Number(this.usbXInputMode);
 
-    configArray[715] = 42;
+    configArray[715] = Number(this.plungerVelocityEnabled);
+
+    configArray[716] = 42;
     return configArray;
   }
 
@@ -853,7 +859,9 @@ export class BoardConfiguration {
 
     config.usbXInputMode = Boolean(configString[641]);
 
-    if (str.split(",")[642] !== "E") {
+    config.plungerVelocityEnabled = Boolean(configString[642]);
+
+    if (str.split(",")[643] !== "E") {
       throw new Error("Error in config string returned!");
     }
 

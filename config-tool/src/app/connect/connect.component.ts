@@ -16,10 +16,10 @@ import { DebugMessagesService } from '../shared/debug-messages.service';
 
 declare const window: any;
 
-// Must match app/pinOneUsbIds.ts (PINONE_VENDOR_ID_HEX / PINONE_PRODUCT_ID_HEX)
+// Must match app/pinOneUsbIds.ts (PINONE_VENDOR_ID_HEX / PINONE_USB_PRODUCT_IDS_HEX)
 // in the main process. serialport reports these as hex strings (e.g. "39F5").
 const PINONE_VENDOR_ID_HEX = '39F5';
-const PINONE_PRODUCT_ID_HEX = '9208';
+const PINONE_USB_PRODUCT_IDS_HEX = ['920A', '9209', '9208'];
 
 interface ComPort {
   path: string;
@@ -47,7 +47,7 @@ interface Connection {
   styleUrl: './connect.component.scss'
 })
 export class ConnectComponent implements OnInit, OnDestroy {
-  private version = [3, 4, 1];
+  private version = [4, 0, 0];
   private comPortDataSubscription: Subscription | null = null;
   private configSubscription: Subscription | null = null;
   private removeComPortDataListener: (() => void) | null = null;
@@ -64,7 +64,7 @@ export class ConnectComponent implements OnInit, OnDestroy {
   // true while connecting (or resetting the board to connect), which can take several seconds
   isConnecting: boolean = false;
   comPortData: ComPortData | null = null;
-  softwareVersion: string = '3.4.1';
+  softwareVersion: string = '4.0.0';
   boardVersion: string = 'N/A';
 
   constructor(private router: Router, private dialog: MatDialog, private connectionService: ConnectionService, private debugMessagesService: DebugMessagesService) {
@@ -249,7 +249,7 @@ export class ConnectComponent implements OnInit, OnDestroy {
   get pinOnePorts(): ComPort[] {
     return this.comPorts.filter(port =>
       port.vendorId?.toUpperCase() === PINONE_VENDOR_ID_HEX &&
-      port.productId?.toUpperCase() === PINONE_PRODUCT_ID_HEX
+      PINONE_USB_PRODUCT_IDS_HEX.includes(port.productId?.toUpperCase() ?? '')
     );
   }
 

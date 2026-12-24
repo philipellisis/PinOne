@@ -25,6 +25,10 @@ WifiDof wifiDof;
 void setup() {
   threadingInit();
 
+  // Before USB starts: the HID descriptor declares the nudge scale from these settings
+  config.init();
+  config.debug = false;
+
   // The USB mode has to be picked before USB starts: XInput when the config tool
   // selected it, unless a button is held at power-up. That is the way back to the
   // normal mode if XInput mode doesn't work with a host.
@@ -39,8 +43,6 @@ void setup() {
   unsigned long _t = millis();
   while (!ComSerial && millis() - _t < 5000) delay(10);
 
-  config.init();
-  config.debug = false;
   outputs.init();
   buttons.init();
   plunger.init();

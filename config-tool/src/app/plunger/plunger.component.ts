@@ -26,6 +26,7 @@ export class PlungerComponent implements OnInit, OnDestroy {
   PlungerQuickRelease: number = 0;
   DisableAccelerometerOnPlunger: boolean = false;
   plungerRestingDeadZone: number = 161;
+  velocityEnabled: boolean = false;
 
   calibrationMode: boolean = false;
 
@@ -68,6 +69,7 @@ export class PlungerComponent implements OnInit, OnDestroy {
         this.PlungerQuickRelease = this.config.enablePlungerQuickRelease;
         this.DisableAccelerometerOnPlunger = this.config.disableAccelOnPlungerMove;
         this.plungerRestingDeadZone = this.config.plungerRestingDeadZone;
+        this.velocityEnabled = this.config.plungerVelocityEnabled;
 
         this.cdr.detectChanges();
       }
@@ -149,6 +151,7 @@ export class PlungerComponent implements OnInit, OnDestroy {
       this.config.enablePlungerQuickRelease = this.PlungerQuickRelease;
       this.config.disableAccelOnPlungerMove = this.DisableAccelerometerOnPlunger;
       this.config.plungerRestingDeadZone = this.plungerRestingDeadZone;
+      this.config.plungerVelocityEnabled = this.velocityEnabled;
 
       this.connectionService.setConfig(this.config);
 
