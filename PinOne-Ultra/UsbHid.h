@@ -183,7 +183,7 @@ private:
 extern MinimalGamepad Gamepad1;
 extern BootKeyboardClass BootKeyboard;
 extern SingleConsumerClass SingleConsumer;
-extern USBCDC ComSerial;  // USB CDC serial port; kept only for bootloader/upload enumeration
+extern USBCDC ComSerial;  // USB CDC serial port: DOF's addressable LEDs and old serial DOF (read by LedStrips), and firmware upload
 extern ConfigHidChannel& HidConfig;  // raw HID channel used for config-tool communication; created by usbHidSetup()
 extern HidPrintBuffer ConfigOut; // buffered Print helper for outbound HidConfig messages
 

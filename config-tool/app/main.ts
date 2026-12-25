@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
-import {  connectToBoard, getBoardSerialPorts, enableAdminFunction, getConnectedStatus, getConnectedComPort, setOutputValue, disconnectFromBoard, sendBoardConfiguration, sendBleMap, sendVDFFile, backupConfiguration, restoreConfiguration, uploadBootloader, setSimulationMode, getSimulationMode, saveAdditionalConfig, loadAdditionalConfig, setBootloader, createFirmwareUpdateFiles, resetBoard, listBleOutputDevices, sendBleOutputReport, sendBleOutputBankReport, resetUsbDevices} from './api';
+import {  connectToBoard, getBoardSerialPorts, enableAdminFunction, getConnectedStatus, getConnectedComPort, setOutputValue, disconnectFromBoard, sendBoardConfiguration, sendBleMap, sendVDFFile, backupConfiguration, restoreConfiguration, uploadBootloader, setSimulationMode, getSimulationMode, saveAdditionalConfig, loadAdditionalConfig, setBootloader, createFirmwareUpdateFiles, resetBoard, listBleOutputDevices, sendBleOutputReport, sendBleOutputBankReport, resetUsbDevices, saveLedLayout, loadLedLayout, sendLedFrames, openCabinetXml, saveCabinetXml} from './api';
 import { ADMIN } from './models';
 
 let win: BrowserWindow | null = null;
@@ -168,8 +168,8 @@ try {
   ipcMain.handle('upload-bootloader', async (event, port: string, resetButton: boolean) => {
     return await uploadBootloader(port, resetButton, win);
   });
-  ipcMain.handle('set-simulation-mode', async (event, enabled: boolean) => {
-    return await setSimulationMode(enabled);
+  ipcMain.handle('set-simulation-mode', async (event, enabled: boolean, version?: number[]) => {
+    return await setSimulationMode(enabled, version);
   });
   ipcMain.handle('get-simulation-mode', async () => {
     return await getSimulationMode();
@@ -200,6 +200,21 @@ try {
   });
   ipcMain.handle('reset-usb-devices', async () => {
     return await resetUsbDevices();
+  });
+  ipcMain.handle('save-led-layout', async (event, layout: unknown) => {
+    return await saveLedLayout(layout);
+  });
+  ipcMain.handle('load-led-layout', async () => {
+    return await loadLedLayout();
+  });
+  ipcMain.handle('send-led-frames', async (event, frames: number[][]) => {
+    return await sendLedFrames(frames);
+  });
+  ipcMain.handle('open-cabinet-xml', async () => {
+    return await openCabinetXml();
+  });
+  ipcMain.handle('save-cabinet-xml', async (event, content: string, filePath?: string) => {
+    return await saveCabinetXml(content, filePath);
   });
 
 } catch (e) {

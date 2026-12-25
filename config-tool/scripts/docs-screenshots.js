@@ -88,11 +88,13 @@ async function setViewport(cdp, options, height) {
   });
 }
 
-// Hides scrollbars, which would otherwise show up in every capture
+// Hides scrollbars, which would otherwise show up in every capture, and the label that
+// says the board is simulated
 const SCREENSHOT_CSS = `
   * { scrollbar-width: none !important; }
   ::-webkit-scrollbar { display: none !important; }
   mat-sidenav-content { overflow-x: hidden !important; }
+  .simulation-badge { display: none !important; }
 `;
 
 // The page scrolls inside mat-sidenav-content, so a "full page" screenshot means
@@ -162,8 +164,12 @@ const SHOTS = [
   {
     name: 'mainWindowDisconnected',
     needsConnection: false,
-    async run({ page, shoot }) {
+    async run({ page, shoot, options }) {
+      // Off, like when a customer starts the tool. The firmware options only show then.
+      const header = page.locator('app-connect');
+      await setToggle(header, false);
       await shoot({ fullPage: true });
+      await setToggle(header, !options.hardware);
     },
   },
   {
@@ -215,6 +221,19 @@ const SHOTS = [
     async run({ page, shoot }) {
       await goTo(page, 'outputs');
       await shoot({ fullPage: false });
+    },
+  },
+  {
+    name: 'led-strips',
+    async run({ page, shoot }) {
+      await goTo(page, 'leds');
+      for (const type of ['Strip', 'Panel', 'Ring']) {
+        await page.locator('app-led-strips button', { hasText: `Add ${type}` }).click();
+      }
+      await page.locator('app-led-strips button', { hasText: 'Test Everything' }).click();
+      await sleep(1000);
+      await shoot({ fullPage: true });
+      await page.locator('app-led-strips button', { hasText: 'Stop' }).click();
     },
   },
   {

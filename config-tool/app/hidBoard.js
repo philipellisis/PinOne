@@ -367,6 +367,19 @@ class HidBoard {
     sendOutputValue(output, value) {
         this.sendReport([0, 252, output, value, 0, 0, 0, 0, 0]);
     }
+    sendLedFrames(frames) {
+        return __awaiter(this, void 0, void 0, function* () {
+            for (let i = 0; i < frames.length; i++) {
+                if (!this.device || this.writingConfig)
+                    return false;
+                this.sendReport(frames[i]);
+                // A write blocks for about 1 ms, so let the app do something else now and then
+                if (i % 8 === 7)
+                    yield new Promise((resolve) => setImmediate(resolve));
+            }
+            return !!this.device;
+        });
+    }
     sendBleMap(mapBytes) {
         return __awaiter(this, void 0, void 0, function* () {
             try {

@@ -29,13 +29,14 @@ Pin numbers are Arduino/ESP32 GPIO numbers. Source of truth: [Pins.h](Pins.h) (s
 | Output 12 | GPIO 45 | PWM (MCPWM) | 1 kHz. GPIO 45 is a strapping pin — keep the load from pulling it high at reset |
 | Output 13 | GPIO 42 | PWM (MCPWM) | 1 kHz |
 | Output 14 | GPIO 10 | PWM (MCPWM) | 1 kHz |
+| LED strips 1-10 | GPIO 1, 2, 33, 34, 35, 36, 37, 3, 26, 46 | LCD peripheral, DMA | WS2811/WS2812 data, in that order. Not driven until used. See [Addressable LEDs](#addressable-leds) |
 | USB D+ / D- | GPIO 20 / GPIO 19 | USB | Fixed, native USB-OTG |
 
 Outputs 15-62 are not on GPIOs; they are the 48 channels of the three PCA9685 boards (see [External Hardware](#external-hardware)).
 
 ### Pins Avoided
-- GPIO 0, 3, 46 — strapping pins
-- GPIO 26-32 — used by flash/PSRAM on WROOM modules
+- GPIO 0 — strapping pin that selects the bootloader. A load on it could keep the board from starting
+- GPIO 27-32 — used by the flash
 
 ### Key Differences from V1
 - **15 direct PWM outputs** (V1 had 5) — outputs 0-7 use the ESP32-S3's 8 LEDC channels, outputs 8-14 use 7 of the MCPWM peripheral's 12 channels. Each output can be configured as PWM (dimmable) or on/off-only in the config tool
@@ -45,12 +46,13 @@ Outputs 15-62 are not on GPIOs; they are the 48 channels of the three PCA9685 bo
 - **ADC** — 12-bit, read in millivolts; plunger calibration values are stored in mV (0-3300)
 - **Accelerometer** — a QST QMI8658 replaces the MPU6050 (see below)
 - **IR** — uses the RMT peripheral instead of bit-banging
-- **Two FreeRTOS tasks** — see [Architecture](#architecture)
+- **Three FreeRTOS tasks** — see [Architecture](#architecture)
 
 ## Architecture
 
 - **Input pass** (`loop()`, core 1): plunger, accelerometer, buttons, USB gamepad/keyboard reports and BLE updates. Every input is read on every pass.
 - **Output task** (`OutputTask.cpp`, core 0, priority 2): DOF and config-tool communication, Wi-Fi DOF (ArtNet) frames, light show, direct PWM and PCA9685 writes, IR transmit, profile-change notifications. The input pass hands it work through a command queue (`postOutputCommand()`) so slow I2C/IR work never delays button or plunger reads.
+- **LED task** (`LedStrips.cpp`, core 0, priority 1): the only reader of the USB COM port. Fills the addressable LED strips and passes legacy serial DOF frames on to the output task.
 - **Mutexes** (`Threading.h`): `inputMutex` is held during each input pass and during config-tool config/BLE-map transfers; `i2cMutex` guards the shared I2C bus (accelerometer reads vs. PCA9685 writes).
 
 ## Build Configuration (Arduino IDE)
@@ -118,6 +120,39 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3usbotg .
 arduino-cli board list
 arduino-cli compile --fqbn esp32:esp32:esp32s3usbotg -u -p COM5 .
 ```
+
+## Addressable LEDs
+
+Up to 10 strips of WS2811, WS2812 or SK6812 (RGB) LEDs, 600 LEDs each at most. Memory is
+reserved when a strip is first used; if there isn't enough left, DOF or the config tool
+gets an error instead.
+
+**Wiring**
+- Power the LEDs from their own 5 V supply and connect its ground to the board's ground.
+- The data lines are 3.3 V, below what 5 V LEDs are specified for. Use a 5 V level shifter
+  such as a 74AHCT125.
+- GPIO 46 (strip 10) must not be pulled up at reset, or the board can't enter the bootloader.
+  GPIO 3 (strip 8) is a strapping pin too, but only matters once a JTAG eFuse is burned.
+- The pins assume a module without PSRAM (ESP32-S3-MINI-1-N8). The firmware leaves out the
+  strips whose pin is used by PSRAM if the module has any.
+
+**DOF.** The board acts as DOF's own `WemosD1MPStripController` on its USB COM port, so DOF
+and libdof need no changes. The other outputs stay on the HID channel. In DOF that means:
+- One `Cabinet.xml`, made on the config tool's LED Strips page. It leaves `AutoConfigEnabled`
+  on, so the PinOne's other outputs are still found by themselves.
+- Two ini files from the online DOF config tool: the PinOne's own, and
+  `directoutputconfig30.ini` for the LEDs (a WS2811 device).
+- DOF has to be a version that finds the PinOne over HID. An older one opens the COM port for
+  the normal outputs, and the LED controller can't use it at the same time.
+- `Cabinet.xml` holds the COM port number, which changes in XInput mode (another USB product
+  ID). Make the file again after switching.
+
+**Testing.** The config tool's LED Strips page tests strips over the HID channel with
+`LED_TEST` (17) frames, described in [LedStrips.h](LedStrips.h). A test ends by itself 3
+seconds after the last frame, and DOF takes over from a running test.
+
+**Code.** `LedProtocol` (DOF's serial protocol) and `LedEncoder.h` (the signal) don't need
+the hardware. `tests\run.cmd` builds and checks them on a PC with Visual Studio.
 
 ## Name Shown in Windows and Steam
 
@@ -226,6 +261,7 @@ Presence of each PCA9685 board and the accelerometer (and the address it answere
 - **BLE HID**: Xbox-style gamepad + keyboard + DOF output report, native NimBLE; device name and button map are configurable. Both BLE profiles use the Xbox stick layout (left X/Y = X/Y, right X/Y = Z/Rz, triggers on Rx/Ry), and the config tool's Game Controller page picks which stick axis carries nudge left/right, nudge up/down and the plunger (defaults left X, left Y, right Y). Hosts paired before this layout change need to be re-paired
 - **BLE Xbox mode**: optional profile (config tool toggle, applies after restart) that advertises as a stock Xbox Series X controller (Microsoft VID `0x045E`, PID `0x0B13`) instead of the keyboard + gamepad + DOF profile. Gamepad and DOF, no keyboard: the Xbox report map is the stock one plus a vendor top-level collection (usage page `0xFF00`, usage `0x01`, output report 6, 9 bytes) that takes the USB vendor channel's DOF frames (`[0, 200+bank, v0..v6]`, `[0, 252, output, value, ...]`), one per write, applied like USB DOF (light show suppressed, values DOF already set skipped). The same collection has a read-only identity feature report 7 (32 bytes: `PinOne` and two zeros, format 1, capabilities with bit 0 = DOF report 6, then the firmware version in ASCII from byte 10), so a host can tell the PinOne from a real Xbox pad, which shares its name, ids and version. Hosts paired before must re-pair after this update, as they cache the report map. The host's rumble motors drive the rumble outputs, by default 1 (strong motor) and 2 (weak motor); the plunger defaults to the right stick Y axis
 - **USB XInput mode** (`XInput.cpp`): optional (config tool toggle on the Game Controller page, `usbXInputMode`, applies after restart). The board enumerates under PID `0x9209` with an Xbox 360 controller interface (class `0xFF`/`0x5D`/`0x01`) in place of the HID joystick; the keyboard, consumer keys, config/DOF vendor HID channel and CDC port stay, so the config tool still connects. Windows binds its own Xbox driver (`xusb22`) to our VID through a Microsoft OS 2.0 descriptor with compatible ID `XUSB10` (bcdUSB is 2.1 in this mode so Windows reads it). It uses the Xbox button map (plus slot 15 = Guide), stick axes and rumble outputs from the Game Controller page, shared with Bluetooth; the Y axes are flipped to XInput's up-positive convention. Keyboard mode 1 skips buttons that have a key, like the HID gamepad. **Holding any button at power-up starts the board in normal mode** for that session (the way back if a host can't use XInput mode); the mode is picked in `setup()` from NVS before `USB.begin()`
+- **Addressable LEDs**: up to 10 strips, panels or rings through DOF, see [Addressable LEDs](#addressable-leds)
 - **Light Show**: attract mode with random animations, night mode
 - **Button Lock**: a configurable button (hold or toggle, like night mode) disables all buttons except an allowed set (default 1, 2, 3, 4, 9, 23, 24) to prevent accidental bumps; state shows in the config tool's Inputs page
 - **IR Transmitter**: NEC, Samsung, Sony protocols via RMT peripheral
@@ -241,5 +277,5 @@ PinOne Ultra reports version `4.0.0` to the config tool (V1 reported `2.2.0`).
 ## Migration Notes
 
 - Plunger calibration values from V1 will need to be recalibrated via the config tool (values are now millivolts)
-- Config-tool communication (admin/config protocol, live button/output/plunger/accelerometer state) uses a raw USB HID vendor channel rather than the virtual COM port, to avoid exclusivity/driver issues on some Windows machines. The CDC serial port remains for firmware upload/bootloader reset and the legacy DOF serial fallback
+- Config-tool communication (admin/config protocol, live button/output/plunger/accelerometer state) uses a raw USB HID vendor channel rather than the virtual COM port, to avoid exclusivity/driver issues on some Windows machines. The CDC serial port remains for firmware upload/bootloader reset, addressable LEDs and the legacy DOF serial fallback
 - The BLE button mapping is stored in NVS under the `pinball` namespace (same as the separate ESP32 firmware)

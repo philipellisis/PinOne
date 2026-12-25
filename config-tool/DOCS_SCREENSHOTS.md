@@ -76,6 +76,7 @@ exists, the PNGs go to `docs-screenshots/` in this folder, which git ignores.
 | `input-options.png` | inputs | The options dialog of one input |
 | `inputs-gamepad-axes.png` | inputs | The Gamepad Axes card |
 | `Outputs.png` | outputs | Top of the Outputs page |
+| `led-strips.png` | (new page) | Whole LED Strips page with a strip, a panel and a ring |
 | `plunger.png` | plunger | Whole page |
 | `settings.png` | mainSettings | Whole page |
 | `settings-wifi.png` | mainSettings | The Wi-Fi DOF card, enabled with the network "MyNetwork" |

@@ -12,6 +12,7 @@ import { InputsComponent } from './inputs/inputs.component';
 import { AccelerometerComponent } from './accelerometer/accelerometer.component';
 import { SteamConfigComponent } from './steam-config/steam-config.component';
 import { IrConfigComponent } from './ir-config/ir-config.component';
+import { LedStripsComponent } from './led-strips/led-strips.component';
 
 const routes: Routes = [
   { path: 'plunger', component: PlungerComponent },
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'accelerometer', component: AccelerometerComponent },
   { path: 'steam', component: SteamConfigComponent},
   { path: 'ir', component: IrConfigComponent},
+  { path: 'leds', component: LedStripsComponent },
   {
     path: '',
     redirectTo: 'home',

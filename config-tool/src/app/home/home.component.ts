@@ -28,6 +28,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   private configConnectionSubscription: Subscription | null = null;
   constructor(private router: Router, private connectionService: ConnectionService, private dialog: MatDialog) { }
 
+  get simulated(): boolean {
+    return this.connectionService.simulated;
+  }
+
   ngOnInit(): void {
     this.configConnectionSubscription = this.connectionService.isConnected$.subscribe(connection => {
       this.isConnected = connection.connected;

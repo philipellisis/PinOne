@@ -21,9 +21,20 @@ The simulation system uses a factory pattern with the following components:
 
 ## Enabling Simulation Mode
 
-There are three ways to enable simulation mode:
+### 1. In the Tool
 
-### 1. Environment Variable (Recommended for Development)
+Turn on **Simulation Mode** in the header before connecting, then click **Connect**. It is off
+again the next time the tool starts. While it is on:
+
+- The header shows "Simulated Board" once connected.
+- The firmware update and troubleshooting options are hidden, and Steam's config file and
+  boards paired over Bluetooth are left alone.
+- Names, controller mappings and the LED setup are kept in their own `simulated-*` files in
+  the PinOne settings folder, so they don't replace those of a real board.
+
+The other ways are for development:
+
+### 2. Environment Variable
 
 Set the `PINONE_SIMULATE` environment variable before starting the application:
 
@@ -44,7 +55,7 @@ npm start
 PINONE_SIMULATE=true npm start
 ```
 
-### 2. Programmatically in Code
+### 3. Programmatically in Code
 
 You can enable simulation mode programmatically by calling:
 
@@ -54,7 +65,7 @@ import { BoardFactory } from './app/boardFactory';
 BoardFactory.setSimulationMode(true);
 ```
 
-### 3. Runtime via IPC (From Renderer Process)
+### 4. Runtime via IPC (From Renderer Process)
 
 The Angular application can toggle simulation mode at runtime:
 
@@ -88,6 +99,7 @@ The simulated board answers the admin commands with the same messages as the cur
 | SEND_CONFIG | `C,<831 values>,E` | The default configuration, see below |
 | GET_VERSION | `V,x.y.z` | The version in `package.json` |
 | WIFI_STATUS | `W,state,ip0,ip1,ip2,ip3,rssi,artnet,otherUniverse` | Disabled until a config with Wi-Fi on is saved, then connected at 192.168.1.50 and receiving ArtNet |
+| LED_TEST | `L,<result>,<max LEDs>,<strip mask>` | Every strip usable. Sent when a test starts; the LED colors are ignored |
 | SAVE_CONFIG / config sent | `R,S` | Config saved |
 
 ### Configuration
@@ -143,10 +155,10 @@ npm start
 ### 2. Connect to Simulated Board
 
 In the application:
+- Turn on "Simulation Mode" (already on with the environment variable)
 - Click "Connect"
-- Select any port or use "Auto"
 - The simulated board will connect immediately
-- Port will show as "SIMULATED"
+- The header shows "Simulated Board"
 
 ### 3. Test Features
 
@@ -159,15 +171,7 @@ All features work with the simulated board:
 
 ### 4. Switch to Real Hardware
 
-To switch back to real hardware:
-- Close the application
-- Unset or change the environment variable
-- Restart the application
-
-Or toggle at runtime (if UI is implemented):
-```typescript
-await window.electronAPI.setSimulationMode(false);
-```
+Disconnect, then turn "Simulation Mode" off.
 
 ## Debugging
 
@@ -229,7 +233,6 @@ Update rates match real hardware:
 ## Future Enhancements
 
 Possible additions to the simulation system:
-- UI toggle for simulation mode
 - Configurable simulation parameters (noise levels, ranges, etc.)
 - Record/playback mode for specific test scenarios
 - Multiple device profiles (different firmware versions)

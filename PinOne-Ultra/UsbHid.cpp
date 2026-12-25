@@ -455,6 +455,8 @@ void usbHidSetup(bool xinput) {
     }
     USB.manufacturerName("PinOne");
     USB.serialNumber("PinOne-Ultra-0001");  // stable ID so Windows stops re-enumerating per port
+    // DOF sends the LEDs of a whole strip before it waits for an answer, see LedStrips
+    ComSerial.setRxBufferSize(4096);
     ComSerial.begin(9600);  // register CDC before USB.begin()
 }
 

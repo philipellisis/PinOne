@@ -81,6 +81,13 @@ export interface IBoard {
     sendBleMap(mapBytes: Uint8Array): Promise<boolean>;
 
     /**
+     * Send addressable LED test frames, in order (see firmware LedStrips.h)
+     * @param frames - whole HID reports of 63 bytes, starting with [0, 250, 17]
+     * @returns Promise resolving to false if they weren't sent
+     */
+    sendLedFrames(frames: number[][]): Promise<boolean>;
+
+    /**
      * Close the connection to the board
      */
     close(): void;

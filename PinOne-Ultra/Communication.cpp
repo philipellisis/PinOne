@@ -46,6 +46,15 @@ void Communication::communicate() {
   // about 7 ms for each 63 byte HID report, so a burst from the PC overflowed
   // the receive queue and bytes were lost in the middle of reports.
   for (uint16_t n = 0; n < MAX_BYTES_PER_PASS && HidConfig.available(); n++) {
+    if (ledTestLength > 0) {
+      // the rest of an LED test frame, which can hold any value
+      ledTestFrame[ledTestLength++] = HidConfig.read();
+      if (ledTestLength == sizeof(ledTestFrame)) {
+        ledStrips.queueTestFrame(ledTestFrame);
+        ledTestLength = 0;
+      }
+      continue;
+    }
     incomingData[dataLocation] = HidConfig.read();
     if (dataLocation == 0 && incomingData[0] != firstNumber) {
       continue; // not the start of a packet
@@ -61,6 +70,11 @@ void Communication::communicate() {
       uint8_t kind = incomingData[1];
       if (handleNightMode(incomingData)) {
         // done, nothing for sendAdmin() to do
+      } else if (kind == adminNumber && incomingData[2] == LED_TEST) {
+        memcpy(ledTestFrame, incomingData, 9);
+        ledTestLength = 9;
+        dataLocation = 0;
+        continue;
       } else if (kind == adminNumber) {
         config.lightShowState = LS_DISABLED;
         admin = incomingData[2];
@@ -88,8 +102,11 @@ void Communication::communicate() {
       dataLocation++;
     }
   }
-  if (config.legacySerialDofEnabled) {
-    communicateLegacySerial();
+  communicateLegacySerial();
+  char ledStatus[40];
+  if (ledStrips.takeTestStatus(ledStatus, sizeof(ledStatus))) {
+    ConfigOut.print(ledStatus);
+    ConfigOut.flush();
   }
   if (bleFrames != nullptr) {
     communicateBle();
@@ -97,33 +114,22 @@ void Communication::communicate() {
   sendAdmin();
 }
 
+// Old serial DOF frames. LedStrips reads the COM port and passes them on.
 void Communication::communicateLegacySerial() {
-  for (uint8_t i = 0; i < 64; i++) {
-    if (!ComSerial.available()) break;
-    legacyIncomingData[legacyDataLocation] = ComSerial.read();
-    if (legacyDataLocation == 0 && legacyIncomingData[0] != firstNumber) {
-      continue;
-    }
-    if (legacyDataLocation == 1 && !validSecondByte(legacyIncomingData[1])) {
-      legacyDataLocation = (legacyIncomingData[1] == firstNumber) ? 1 : 0;
-      continue;
-    }
-    if (legacyDataLocation == 8) {
-      if (handleNightMode(legacyIncomingData)) {
-        // the only admin command taken over serial
-      } else if (legacyIncomingData[1] == connectionNumber) {
-        ComSerial.print(connectedString);
-      } else if (legacyIncomingData[1] >= bankOffset && legacyIncomingData[1] < bankOffset + 9) {
-        // matches the HID path's light-show suppression on real DOF activity
-        if (config.lightShowState != OUTPUT_RECEIVED) {
-          lightShow.setLightsOff();
-        }
-        config.lightShowState = OUTPUT_RECEIVED_RESET_TIMER;
-        updateOutputsFromPacket(legacyIncomingData);
+  uint8_t frame[9];
+  for (uint8_t n = 0; n < 8 && ledStrips.nextLegacyFrame(frame); n++) {
+    if (!config.legacySerialDofEnabled) continue;
+    if (handleNightMode(frame)) {
+      // the only admin command taken over serial
+    } else if (frame[1] == connectionNumber) {
+      ComSerial.print(connectedString);
+    } else if (frame[1] >= bankOffset && frame[1] < bankOffset + 9) {
+      // matches the HID path's light-show suppression on real DOF activity
+      if (config.lightShowState != OUTPUT_RECEIVED) {
+        lightShow.setLightsOff();
       }
-      legacyDataLocation = 0;
-    } else {
-      legacyDataLocation++;
+      config.lightShowState = OUTPUT_RECEIVED_RESET_TIMER;
+      updateOutputsFromPacket(frame);
     }
   }
 }

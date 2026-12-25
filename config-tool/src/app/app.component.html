@@ -40,6 +40,11 @@
         <mat-icon class="card-icon">bolt</mat-icon>
         Outputs
       </a>
+      <a mat-list-item routerLink="/leds" routerLinkActive="active-link" [class.disabled]="!isConnected"
+        (click)="!isConnected && $event.preventDefault()">
+        <mat-icon class="card-icon">wb_iridescent</mat-icon>
+        LED Strips
+      </a>
       <a mat-list-item routerLink="/plunger" routerLinkActive="active-link" [class.disabled]="!isConnected"
       (click)="!isConnected && $event.preventDefault()">
         <mat-icon class="card-icon">tune</mat-icon>

@@ -1,4 +1,4 @@
-<mat-form-field appearance="fill">
+<mat-form-field appearance="fill" *ngIf="!simulated">
   <mat-label>COM Port</mat-label>
   <mat-select [(value)]="selectedPort" (selectionChange)="updatePort()">
     <mat-option value="Auto">Auto</mat-option>
@@ -12,6 +12,15 @@
   <mat-icon>usb</mat-icon>
   {{ isConnecting ? 'Connecting...' : 'Connect' }}
 </button>
+<mat-slide-toggle *ngIf="!isConnected" class="simulation-toggle" [checked]="simulated" [disabled]="isConnecting"
+  (change)="setSimulated($event.checked)"
+  matTooltip="Try the config tool without a PinOne. It connects to a simulated board, and nothing is sent to a real one.">
+  Simulation Mode
+</mat-slide-toggle>
+<span *ngIf="isConnected && simulated" class="simulation-badge"
+  matTooltip="You are connected to a simulated board. Disconnect to turn simulation mode off.">
+  Simulated Board
+</span>
 <button mat-raised-button *ngIf="isConnected" (click)="disconnectFromBoard()">
   <mat-icon>logout</mat-icon>
   Disconnect

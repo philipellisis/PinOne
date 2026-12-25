@@ -12,6 +12,7 @@ export enum MessageType {
   RESPONSE = 6,
   VERSION = 7,
   WIFI = 8,
+  LED_TEST = 9,
 }
 
 // Board's Wi-Fi state, see WifiDof::WifiState in the firmware
@@ -35,6 +36,13 @@ export interface WifiStatus {
   otherUniverse: number;
 }
 
+// Answer to the start of an addressable LED test
+export interface LedTestStatus {
+  result: number;      // LedTestResult
+  maxLeds: number;     // per output
+  outputs: number;     // bit mask of the outputs this board can use
+}
+
 export interface ComPortData {
   type: MessageType;
   message: string;
@@ -49,6 +57,7 @@ export interface ComPortData {
   accelMountedOnSide?: boolean;
   config?: BoardConfiguration;
   wifi?: WifiStatus;
+  ledTest?: LedTestStatus;
 }
 
 export type Connection = {
@@ -62,6 +71,9 @@ export type Connection = {
 })
 
 export class ConnectionService {
+  // Simulation mode: the tool uses a simulated board, for people without a PinOne
+  simulated = false;
+
   private connectedSubject = new BehaviorSubject<Connection>({connected: false, comPort: 'Auto', ports: []});
   isConnected$ = this.connectedSubject.asObservable();
 
@@ -193,6 +205,16 @@ export class ConnectionService {
         break;
       }
   
+      case MessageType.LED_TEST: {
+        const values = data.split(',').map((val) => parseInt(val, 10));
+        if (values.length < 3 || values.some((v) => !Number.isFinite(v))) {
+          comPortData.type = MessageType.DEBUG;
+          break;
+        }
+        comPortData.ledTest = { result: values[0], maxLeds: values[1], outputs: values[2] };
+        break;
+      }
+
       default:
         // Handle other cases or default action
         break;
@@ -203,6 +225,11 @@ export class ConnectionService {
 
   setConfig(newConfig: BoardConfiguration): void {
     this.configSubject.next(newConfig);
+  }
+
+  // Forgets the config, so one from the simulated board can't be saved to a real one
+  clearConfig(): void {
+    this.configSubject.next(null);
   }
 
   private getMessageType(identifier: string): MessageType {
@@ -233,6 +260,8 @@ export class ConnectionService {
         return MessageType.RESPONSE;
       case 'W':
         return MessageType.WIFI;
+      case 'L':
+        return MessageType.LED_TEST;
       default:
         return MessageType.DEBUG; // Default fallback type
     }

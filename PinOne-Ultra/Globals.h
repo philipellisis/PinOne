@@ -9,6 +9,7 @@
 #include "LightShow.h"
 #include "BleController.h"
 #include "WifiDof.h"
+#include "LedStrips.h"
 
 extern  Buttons buttons;
 extern  Plunger plunger;
@@ -19,4 +20,5 @@ extern  Outputs outputs;
 extern  Config config;
 extern  BleController bleController;
 extern  WifiDof wifiDof;
+extern  LedStrips ledStrips;
 #endif

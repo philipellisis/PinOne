@@ -370,6 +370,10 @@ export class SteamConfigComponent implements OnInit, OnDestroy {
     setTimeout(() => { this.copiedBle = false; this.cdr.detectChanges(); }, 2000);
   }
   async sendCalibration() {
+    if (this.connectionService.simulated) {
+      this.openMessageDialog('Steam\'s config file is not changed in simulation mode.', 'Simulation Mode');
+      return;
+    }
     console.log('Sending calibration:', this.steamSettings);
 
     // Save the Steam VDF file (USB entry + BT-classic entry + BLE entry)

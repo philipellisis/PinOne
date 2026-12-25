@@ -21,6 +21,7 @@ import { ADMIN } from './models';
  *   P,<mV>                    plunger in millivolts (0-3300)
  *   A,x,y,rawX,rawY,side      accelerometer
  *   W,state,ip0-3,rssi,artnet,otherUniverse   Wi-Fi status
+ *   L,result,maxLeds,outputs  answer to the start of an addressable LED test
  *   R,S                       config saved
  */
 export class SimulatedBoard implements IBoard {
@@ -170,6 +171,14 @@ export class SimulatedBoard implements IBoard {
         if (output >= 0 && output < this.outputStates.length) {
             this.outputStates[output] = value;
         }
+    }
+
+    async sendLedFrames(frames: number[][]): Promise<boolean> {
+        // Answers the start of a test like the firmware: OK, 600 LEDs, all 10 outputs
+        if (frames.some((frame) => frame[3] === 1)) {
+            setTimeout(() => this.emit('L,1,600,1023\n'), 20);
+        }
+        return this.open;
     }
 
     async sendBleMap(mapBytes: Uint8Array): Promise<boolean> {

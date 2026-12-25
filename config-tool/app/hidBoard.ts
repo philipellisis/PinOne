@@ -370,6 +370,16 @@ export class HidBoard implements IBoard {
         this.sendReport([0, 252, output, value, 0, 0, 0, 0, 0]);
     }
 
+    async sendLedFrames(frames: number[][]): Promise<boolean> {
+        for (let i = 0; i < frames.length; i++) {
+            if (!this.device || this.writingConfig) return false;
+            this.sendReport(frames[i]);
+            // A write blocks for about 1 ms, so let the app do something else now and then
+            if (i % 8 === 7) await new Promise((resolve) => setImmediate(resolve));
+        }
+        return !!this.device;
+    }
+
     async sendBleMap(mapBytes: Uint8Array): Promise<boolean> {
         try {
             await this.enableAdminFunction(ADMIN.SET_BLE_MAP);

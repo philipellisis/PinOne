@@ -51,13 +51,14 @@ import { ControllerImageComponent } from './controller-image/controller-image.co
 import {MatInputModule} from '@angular/material/input';
 import {MatRadioModule} from '@angular/material/radio';
 import { SettingsComponent } from './settings/settings.component';
+import { LedStripsComponent } from './led-strips/led-strips.component';
 import { DebugMessagesComponent } from './debug-messages/debug-messages.component';
 
 // AoT requires an exported function for factories
 const httpLoaderFactory = (http: HttpClient): TranslateHttpLoader => new TranslateHttpLoader(http, './assets/i18n/', '.json');
 
 @NgModule({
-  declarations: [AppComponent, AccelerometerComponent, AccelerometerPositionComponent, GenericDialogComponent, OutputControlComponent, OutputsComponent, PlungerPositionComponent, PlungerComponent, InputsComponent, InputControlComponent, SteamConfigComponent, ControllerImageComponent, SettingsComponent],
+  declarations: [AppComponent, AccelerometerComponent, AccelerometerPositionComponent, GenericDialogComponent, OutputControlComponent, OutputsComponent, PlungerPositionComponent, PlungerComponent, InputsComponent, InputControlComponent, SteamConfigComponent, ControllerImageComponent, SettingsComponent, LedStripsComponent],
   imports: [
     //components
 

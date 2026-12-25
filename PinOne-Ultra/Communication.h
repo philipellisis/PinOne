@@ -42,9 +42,11 @@ class Communication {
     void handleDelayedAdmin(uint8_t adminType);
 
     // Legacy RS232/CDC serial DOF fallback (see Config::legacySerialDofEnabled)
-    uint8_t legacyIncomingData[10];
-    uint8_t legacyDataLocation = 0;
     void communicateLegacySerial();
+
+    // An LED_TEST frame being received (see LedStrips::queueTestFrame)
+    uint8_t ledTestFrame[63];
+    uint8_t ledTestLength = 0;
 
     static const uint16_t MAX_BYTES_PER_PASS = 256;
     bool validSecondByte(uint8_t b);

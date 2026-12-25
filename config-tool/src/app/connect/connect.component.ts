@@ -12,6 +12,8 @@ import { Subscription } from 'rxjs';
 import { BoardConfiguration } from '../shared/board-configuration';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { DebugMessagesService } from '../shared/debug-messages.service';
 
 declare const window: any;
@@ -42,7 +44,7 @@ interface Connection {
 @Component({
   selector: 'app-connect',
   standalone: true,
-  imports: [CommonModule, MatFormFieldModule, MatSelectModule, MatButtonModule, MatIconModule],
+  imports: [CommonModule, MatFormFieldModule, MatSelectModule, MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule],
   templateUrl: './connect.component.html',
   styleUrl: './connect.component.scss'
 })
@@ -71,8 +73,35 @@ export class ConnectComponent implements OnInit, OnDestroy {
 
   }
 
+  get simulated(): boolean {
+    return this.connectionService.simulated;
+  }
+
+  // Switches between a real PinOne and a simulated one. Only offered while not connected.
+  // It is off again the next time the tool starts.
+  async setSimulated(enabled: boolean) {
+    this.isConnecting = true; // no connecting until the board has been switched
+    try {
+      const result = await window.electronAPI.setSimulationMode(enabled, this.version);
+      this.connectionService.simulated = result.simulationMode;
+      this.connectionService.clearConfig();
+      this.selectedPort = 'Auto';
+      this.updatePort();
+    } catch (error) {
+      console.error('Error changing simulation mode:', error);
+    } finally {
+      this.isConnecting = false;
+    }
+  }
+
   ngOnInit(): void {
     console.log('[ConnectComponent] ngOnInit called');
+    // Already on when the tool was started with PINONE_SIMULATE
+    window.electronAPI?.getSimulationMode?.().then((result: { simulationMode: boolean }) => {
+      this.connectionService.simulated = result.simulationMode;
+    }).catch((error: unknown) => {
+      console.error('Error getting simulation mode:', error);
+    });
     if (this.isConnected === false) {
       //redirect to home page
       this.router.navigate(['/home']).catch((error) => {

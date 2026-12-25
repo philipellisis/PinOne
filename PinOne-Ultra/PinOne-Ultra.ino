@@ -14,14 +14,16 @@ Outputs outputs;
 Config config;
 BleController bleController;
 WifiDof wifiDof;
+LedStrips ledStrips;
 
 // Arduino IDE board settings:
 //   Board: ESP32-Arduino -> ESP32-S3-USB-OTG
 //
-// Two tasks run the firmware:
+// Three tasks run the firmware:
 //  - loop() (input pass): plunger, accelerometer, buttons, USB/BLE reports.
 //  - outputTaskFn() (OutputTask.cpp): DOF/config comms, light show, PWM and
 //    expansion-board writes, IR. Input code hands it work via postOutputCommand().
+//  - LedStrips: the COM port (addressable LEDs and old serial DOF) and the LED strips.
 void setup() {
   threadingInit();
 
@@ -59,6 +61,7 @@ void setup() {
   // After Bluetooth, so it knows whether the radio is shared (see WifiDof::start())
   wifiDof.begin();
 
+  ledStrips.begin();
   outputTaskStart();
 }
 

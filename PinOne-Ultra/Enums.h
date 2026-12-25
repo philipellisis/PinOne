@@ -18,6 +18,22 @@ enum admin_type {
     CLEAR_BLE_BONDS = 14,
     WIFI_STATUS = 15,
     SET_NIGHT_MODE = 16, // next byte: 0 = off, 1 = on
+    LED_TEST = 17, // next byte: led_test_op. Uses the whole report, see LedStrips.h
+};
+
+enum led_test_op {
+  LED_TEST_END = 0,
+  LED_TEST_BEGIN = 1,
+  LED_TEST_LEDS = 2,
+  LED_TEST_FILL = 3,
+  LED_TEST_SHOW = 4,
+};
+
+// Answer to LED_TEST_BEGIN
+enum led_test_result {
+  LED_TEST_OK = 1,
+  LED_TEST_NO_MEMORY = 2,
+  LED_TEST_DOF_ACTIVE = 3, // DOF is sending to the strips
 };
 
   // 1 means an output has been received and waiting to reset timer

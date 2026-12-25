@@ -2,6 +2,25 @@ mat-form-field {
     margin-right: 10px; /* Space between dropdown and button */
   }
 
+  .simulation-toggle, .simulation-badge {
+    position: relative;
+    top: -7px;
+    margin: 0 12px;
+  }
+
+  .simulation-toggle {
+    --mat-switch-label-text-color: currentColor; /* the header's own text color */
+  }
+
+  .simulation-badge {
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3d2b00;
+    background: #ffd479;
+  }
+
   .mat-form-field-flex {
     padding: 4px 8px; /* Padding inside dropdown */
   }

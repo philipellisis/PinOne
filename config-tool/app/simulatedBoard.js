@@ -31,6 +31,7 @@ const models_1 = require("./models");
  *   P,<mV>                    plunger in millivolts (0-3300)
  *   A,x,y,rawX,rawY,side      accelerometer
  *   W,state,ip0-3,rssi,artnet,otherUniverse   Wi-Fi status
+ *   L,result,maxLeds,outputs  answer to the start of an addressable LED test
  *   R,S                       config saved
  */
 class SimulatedBoard {
@@ -168,6 +169,15 @@ class SimulatedBoard {
         if (output >= 0 && output < this.outputStates.length) {
             this.outputStates[output] = value;
         }
+    }
+    sendLedFrames(frames) {
+        return __awaiter(this, void 0, void 0, function* () {
+            // Answers the start of a test like the firmware: OK, 600 LEDs, all 10 outputs
+            if (frames.some((frame) => frame[3] === 1)) {
+                setTimeout(() => this.emit('L,1,600,1023\n'), 20);
+            }
+            return this.open;
+        });
     }
     sendBleMap(mapBytes) {
         return __awaiter(this, void 0, void 0, function* () {

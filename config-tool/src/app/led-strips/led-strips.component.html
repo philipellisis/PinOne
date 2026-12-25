@@ -1,0 +1,170 @@
+<div class="page">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Addressable LEDs</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="intro">
+        Add every LED strip, panel and ring in your cabinet, test them, then create the Cabinet.xml that DOF needs.
+        Works with WS2811, WS2812 and SK6812 (RGB) LEDs. The setup is saved on this PC as you go.
+      </p>
+      <div class="buttons">
+        <button mat-raised-button color="primary" (click)="add('strip')"><mat-icon>horizontal_rule</mat-icon>Add Strip</button>
+        <button mat-raised-button color="primary" (click)="add('panel')"><mat-icon>grid_on</mat-icon>Add Panel</button>
+        <button mat-raised-button color="primary" (click)="add('ring')"><mat-icon>radio_button_unchecked</mat-icon>Add Ring</button>
+      </div>
+      <div class="notice">
+        <mat-icon>power</mat-icon>
+        <span>Power the LEDs from their own 5 V supply, not from the PinOne, and connect its ground to the PinOne's ground.
+          <ng-container *ngIf="layout.toys.length && !errors.length">These {{ totalLeds }} LEDs can draw up to
+            {{ maxAmps | number: '1.0-1' }} A at full white.</ng-container></span>
+      </div>
+      <div class="problem" *ngFor="let error of errors">
+        <mat-icon>error</mat-icon><span>{{ error }}</span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="toy" *ngFor="let toy of layout.toys; let i = index; let first = first; let last = last">
+    <mat-card-content>
+      <div class="toy-body">
+        <div class="fields">
+          <mat-form-field appearance="fill">
+            <mat-label>Name</mat-label>
+            <input matInput [(ngModel)]="toy.name" (ngModelChange)="changed()" maxlength="60">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Output</mat-label>
+            <mat-select [(ngModel)]="toy.output" (selectionChange)="changed()"
+              matTooltip="The strip output on the PinOne. Items on the same output are chained, in the order of this page.">
+              <mat-option *ngFor="let output of outputs" [value]="output.number">{{ output.number }} (IO{{ output.pin }})</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <ng-container *ngIf="toy.type === 'panel'; else line">
+            <mat-form-field appearance="fill" class="number">
+              <mat-label>LEDs wide</mat-label>
+              <input matInput type="number" min="1" [(ngModel)]="toy.width" (ngModelChange)="changed()">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="number">
+              <mat-label>LEDs high</mat-label>
+              <input matInput type="number" min="1" [(ngModel)]="toy.height" (ngModelChange)="changed()">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="wide">
+              <mat-label>Wiring order</mat-label>
+              <mat-select [(ngModel)]="toy.arrangement" (selectionChange)="changed()"
+                matTooltip="How the wire runs through the panel, seen from the front. Most 8x32 panels are zigzag.">
+                <mat-option *ngFor="let a of panelArrangements" [value]="a.value">{{ a.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </ng-container>
+          <ng-template #line>
+            <mat-form-field appearance="fill" class="number">
+              <mat-label>LEDs</mat-label>
+              <input matInput type="number" min="1" [ngModel]="ledCount(toy)" (ngModelChange)="setCount(toy, $event)">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="wide">
+              <mat-label>Direction</mat-label>
+              <mat-select [ngModel]="getStart(toy)" (ngModelChange)="setStart(toy, $event)">
+                <mat-option *ngFor="let option of startOptions(toy)" [value]="option">{{ option.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </ng-template>
+
+          <mat-form-field appearance="fill" class="number">
+            <mat-label>Color order</mat-label>
+            <mat-select [(ngModel)]="toy.colorOrder" (selectionChange)="changed()" matTooltip="GRB for most WS2812 LEDs">
+              <mat-option *ngFor="let order of colorOrders" [value]="order">{{ order }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="number">
+            <mat-label>Brightness %</mat-label>
+            <input matInput type="number" min="0" max="100" [(ngModel)]="toy.brightness" (ngModelChange)="changed()"
+              matTooltip="The brightness DOF uses for this item">
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="number">
+            <mat-label>DOF port</mat-label>
+            <input matInput type="number" min="1" [(ngModel)]="toy.column" (ngModelChange)="changed()"
+              matTooltip="First port of this item on the WS2811 device in the online DOF config tool. Every item uses three ports: 1, 4, 7, ...">
+          </mat-form-field>
+        </div>
+        <canvas #preview class="preview" [attr.aria-label]="'Preview of ' + toy.name"></canvas>
+      </div>
+      <div class="buttons">
+        <button mat-stroked-button (click)="startTest(toy)" [disabled]="errors.length > 0 || starting"><mat-icon>lightbulb</mat-icon>Test Only This</button>
+        <button mat-icon-button (click)="move(i, -1)" [disabled]="first" matTooltip="Move up" aria-label="Move up"><mat-icon>arrow_upward</mat-icon></button>
+        <button mat-icon-button (click)="move(i, 1)" [disabled]="last" matTooltip="Move down" aria-label="Move down"><mat-icon>arrow_downward</mat-icon></button>
+        <button mat-icon-button (click)="remove(toy)" matTooltip="Remove" aria-label="Remove"><mat-icon>delete</mat-icon></button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <ng-container *ngIf="layout.toys.length">
+    <mat-card class="test-card">
+      <mat-card-header>
+        <mat-card-title>Test</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="fields">
+          <mat-form-field appearance="fill" class="wide">
+            <mat-label>Pattern</mat-label>
+            <mat-select [(ngModel)]="pattern" (selectionChange)="changed()">
+              <mat-option *ngFor="let p of patterns" [value]="p.id">{{ p.label }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div class="slider">
+            <span>Test brightness {{ testBrightness }}%</span>
+            <mat-slider min="1" max="100" step="1"><input matSliderThumb [(ngModel)]="testBrightness"></mat-slider>
+          </div>
+        </div>
+        <p class="hint">{{ patternHint }}</p>
+        <div class="buttons">
+          <button mat-raised-button color="primary" (click)="startTest(null)" [disabled]="errors.length > 0 || starting">
+            <mat-icon>play_arrow</mat-icon>Test Everything</button>
+          <button mat-raised-button (click)="stopTest()" [disabled]="!testing"><mat-icon>stop</mat-icon>Stop</button>
+          <span *ngIf="testing">Testing {{ testToy ? testToy.name : 'everything' }}</span>
+        </div>
+        <div class="problem" *ngIf="testMessage"><mat-icon>error</mat-icon><span>{{ testMessage }}</span></div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="cabinet-card">
+      <mat-card-header>
+        <mat-card-title>DOF Cabinet.xml</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="fields">
+          <mat-form-field appearance="fill" class="wide">
+            <mat-label>COM port of the PinOne</mat-label>
+            <mat-select [(ngModel)]="layout.comPort" (selectionChange)="changed()" (openedChange)="$event && refreshPorts()">
+              <mat-option value="">Automatic{{ detectedPort ? ' (' + detectedPort + ')' : ' (not found)' }}</mat-option>
+              <mat-option *ngFor="let port of ports" [value]="port.path">{{ port.path }}{{ port.isPinOne ? ' (PinOne)' : '' }}</mat-option>
+              <mat-option *ngIf="layout.comPort && !portListed" [value]="layout.comPort">{{ layout.comPort }} (not connected)</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="number">
+            <mat-label>DOF ini file</mat-label>
+            <input matInput type="number" min="1" [(ngModel)]="layout.iniNumber" (ngModelChange)="changed()"
+              matTooltip="The number in directoutputconfig30.ini. 30 is the first WS2811 device of the online DOF config tool.">
+          </mat-form-field>
+        </div>
+        <ol class="steps">
+          <li>In the online DOF config tool, add a WS2811 device next to your PinOne and assign these ports:
+            <span class="port" *ngFor="let toy of layout.toys">{{ toy.name }}: {{ toy.column }}</span></li>
+          <li>Generate the config and put all its ini files in DOF's Config folder. The LEDs use
+            directoutputconfig{{ layout.iniNumber }}.ini, the PinOne's other outputs keep using their own file.</li>
+          <li>Save Cabinet.xml in the same Config folder. Do this again when you change something on this page,
+            or when the PinOne gets another COM port.</li>
+        </ol>
+        <div class="buttons">
+          <button mat-raised-button color="primary" (click)="createCabinet()" [disabled]="!canExport"><mat-icon>note_add</mat-icon>Create New Cabinet.xml</button>
+          <button mat-raised-button (click)="updateCabinet()" [disabled]="!canExport"
+            matTooltip="Adds the LEDs to a Cabinet.xml you already have, or updates them. Everything else in it is kept, and a backup is made.">
+            <mat-icon>edit_note</mat-icon>Update Existing Cabinet.xml</button>
+        </div>
+        <div class="problem" *ngIf="!comPort"><mat-icon>error</mat-icon><span>The PinOne's COM port was not found. Choose it above.</span></div>
+      </mat-card-content>
+    </mat-card>
+  </ng-container>
+</div>

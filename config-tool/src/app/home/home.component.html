@@ -1,5 +1,8 @@
-<div style="font-size: larger;" *ngIf="!isConnected" class="card-container">
-  Welcome to the PinOne config tool. Please connect to your device using the "Connect" button in the header above, or update firmware using the options below.
+<div style="font-size: larger;" *ngIf="!isConnected && !simulated" class="card-container">
+  Welcome to the PinOne config tool. Please connect to your device using the "Connect" button in the header above, or update firmware using the options below. No PinOne yet? Turn on "Simulation Mode" in the header to try the tool with a simulated board.
+</div>
+<div style="font-size: larger;" *ngIf="!isConnected && simulated" class="card-container">
+  Simulation mode is on. Click "Connect" in the header above to try the config tool with a simulated board. Nothing is sent to a real PinOne, and changes you make are lost when you disconnect, except for names, controller mappings and the LED setup.
 </div>
 
 <mat-spinner *ngIf="loading"></mat-spinner>
@@ -48,7 +51,7 @@
   </div>
 
   <!-- For disconnected state -->
-  <div *ngIf="!isConnected" class="card-container">
+  <div *ngIf="!isConnected && !simulated" class="card-container">
     <mat-card class="action-card" (click)="updateFirmware(false)"
     matTooltip="Automatically triggers the ESP32-S3 into bootloader mode via 1200 baud, then uploads firmware">
       <mat-card-content class="card-content">
@@ -82,8 +85,8 @@
     </mat-card>
   </div>
 
-  <!-- Troubleshooting -->
-  <div class="actions-section">
+  <!-- Troubleshooting. Like the firmware updates, only for a real board. -->
+  <div class="actions-section" *ngIf="!simulated">
     <h2 class="actions-header">Troubleshooting</h2>
     <div class="card-container">
       <mat-card class="action-card" (click)="resetBoard()"

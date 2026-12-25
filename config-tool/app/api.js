@@ -9,9 +9,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendBleOutputBankReport = exports.sendBleOutputReport = exports.listBleOutputDevices = exports.resetUsbDevices = exports.createFirmwareUpdateFiles = exports.uploadBootloader = exports.resetBoard = exports.sendVDFFile = exports.restoreConfiguration = exports.backupConfiguration = exports.loadAdditionalConfig = exports.saveAdditionalConfig = exports.setBootloader = exports.getSimulationMode = exports.setSimulationMode = exports.sendBleMap = exports.sendBoardConfiguration = exports.setOutputValue = exports.getConnectedComPort = exports.enableAdminFunction = exports.getConnectedStatus = exports.getBoardSerialPorts = exports.connectToBoard = exports.disconnectFromBoard = void 0;
+exports.sendBleOutputBankReport = exports.sendBleOutputReport = exports.listBleOutputDevices = exports.resetUsbDevices = exports.createFirmwareUpdateFiles = exports.uploadBootloader = exports.resetBoard = exports.sendVDFFile = exports.restoreConfiguration = exports.backupConfiguration = exports.saveCabinetXml = exports.openCabinetXml = exports.sendLedFrames = exports.loadLedLayout = exports.saveLedLayout = exports.loadAdditionalConfig = exports.saveAdditionalConfig = exports.setBootloader = exports.getSimulationMode = exports.setSimulationMode = exports.sendBleMap = exports.sendBoardConfiguration = exports.setOutputValue = exports.getConnectedComPort = exports.enableAdminFunction = exports.getConnectedStatus = exports.getBoardSerialPorts = exports.connectToBoard = exports.disconnectFromBoard = void 0;
 const serialport_1 = require("serialport");
 const boardFactory_1 = require("./boardFactory");
+const simulatedBoard_1 = require("./simulatedBoard");
 const hidBoard_1 = require("./hidBoard");
 const serialPort_1 = require("./serialPort");
 const electron_1 = require("electron");
@@ -76,16 +77,18 @@ const sendBleMap = (mapBytes) => __awaiter(void 0, void 0, void 0, function* () 
     return yield board.sendBleMap(mapBytes);
 });
 exports.sendBleMap = sendBleMap;
-const setSimulationMode = (enabled) => __awaiter(void 0, void 0, void 0, function* () {
+// version: what the simulated board reports, so it matches the tool that connects to it
+const setSimulationMode = (enabled, version) => __awaiter(void 0, void 0, void 0, function* () {
     console.log('Setting simulation mode to:', enabled);
-    // Disconnect current board if connected
-    if (board.isOpen()) {
-        board.close();
-    }
+    // Also when not open: close() stops the reconnect polling and a reset in progress
+    board.close();
     // Set simulation mode
     boardFactory_1.BoardFactory.setSimulationMode(enabled);
     // Create new board instance
     board = boardFactory_1.BoardFactory.createBoard();
+    if (board instanceof simulatedBoard_1.SimulatedBoard && (version === null || version === void 0 ? void 0 : version.length) === 3) {
+        board.setSimulatedVersion(version[0], version[1], version[2]);
+    }
     return { simulationMode: enabled };
 });
 exports.setSimulationMode = setSimulationMode;
@@ -124,11 +127,15 @@ function getAppDataDir() {
     }
     return appDataPath;
 }
+// Path of a file with settings kept on this PC. Simulation mode has its own files, so
+// trying things out doesn't change the setup of a real board.
+function getSettingsPath(fileName) {
+    return path.join(getAppDataDir(), boardFactory_1.BoardFactory.getSimulationMode() ? `simulated-${fileName}` : fileName);
+}
 // Save additional config (input/output names and steam mappings) to local storage
 const saveAdditionalConfig = (inputNames, outputNames, steamMappings, deviceName) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const appDataDir = getAppDataDir();
-        const configPath = path.join(appDataDir, 'pinone-additional-config.pinc');
+        const configPath = getSettingsPath('pinone-additional-config.pinc');
         const additionalConfig = {
             inputNames,
             outputNames,
@@ -149,8 +156,7 @@ exports.saveAdditionalConfig = saveAdditionalConfig;
 // Load additional config (input/output names and steam mappings) from local storage
 const loadAdditionalConfig = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const appDataDir = getAppDataDir();
-        const configPath = path.join(appDataDir, 'pinone-additional-config.pinc');
+        const configPath = getSettingsPath('pinone-additional-config.pinc');
         if (!fs.existsSync(configPath)) {
             console.log('[API] No additional config found, using defaults');
             return null;
@@ -174,6 +180,72 @@ const loadAdditionalConfig = () => __awaiter(void 0, void 0, void 0, function* (
     }
 });
 exports.loadAdditionalConfig = loadAdditionalConfig;
+const ledLayoutPath = () => getSettingsPath('pinone-led-layout.json');
+// The addressable LED setup is only used on the PC (tests and Cabinet.xml), so it is kept here
+const saveLedLayout = (layout) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        fs.writeFileSync(ledLayoutPath(), JSON.stringify(layout, null, 2), 'utf-8');
+        return true;
+    }
+    catch (error) {
+        console.error('[API] Error saving the LED layout:', error);
+        return false;
+    }
+});
+exports.saveLedLayout = saveLedLayout;
+const loadLedLayout = () => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        if (!fs.existsSync(ledLayoutPath()))
+            return null;
+        return JSON.parse(fs.readFileSync(ledLayoutPath(), 'utf-8'));
+    }
+    catch (error) {
+        console.error('[API] Error loading the LED layout:', error);
+        return null;
+    }
+});
+exports.loadLedLayout = loadLedLayout;
+const sendLedFrames = (frames) => __awaiter(void 0, void 0, void 0, function* () {
+    return yield board.sendLedFrames(frames);
+});
+exports.sendLedFrames = sendLedFrames;
+const cabinetFilters = [{ name: 'DOF cabinet', extensions: ['xml'] }];
+// Lets the user pick an existing Cabinet.xml. Resolves null when cancelled.
+const openCabinetXml = () => __awaiter(void 0, void 0, void 0, function* () {
+    const { filePaths } = yield electron_1.dialog.showOpenDialog({ title: 'Open Cabinet.xml', filters: cabinetFilters, properties: ['openFile'] });
+    if (!(filePaths === null || filePaths === void 0 ? void 0 : filePaths.length))
+        return null;
+    try {
+        return { filePath: filePaths[0], content: fs.readFileSync(filePaths[0], 'utf-8') };
+    }
+    catch (error) {
+        return { error: String(error) };
+    }
+});
+exports.openCabinetXml = openCabinetXml;
+// Writes a Cabinet.xml, to filePath or to where the user chooses. A file that is replaced
+// is kept next to it as a backup. Resolves null when cancelled.
+const saveCabinetXml = (content, filePath) => __awaiter(void 0, void 0, void 0, function* () {
+    const target = filePath !== null && filePath !== void 0 ? filePath : (yield electron_1.dialog.showSaveDialog({
+        title: 'Save Cabinet.xml', defaultPath: 'Cabinet.xml', filters: cabinetFilters,
+    })).filePath;
+    if (!target)
+        return null;
+    try {
+        let backupPath;
+        if (fs.existsSync(target)) {
+            const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+            backupPath = `${target}.${stamp}.bak`;
+            fs.copyFileSync(target, backupPath);
+        }
+        fs.writeFileSync(target, content, 'utf-8');
+        return { filePath: target, backupPath };
+    }
+    catch (error) {
+        return { error: String(error) };
+    }
+});
+exports.saveCabinetXml = saveCabinetXml;
 const backupConfiguration = (configurationString) => __awaiter(void 0, void 0, void 0, function* () {
     const { filePath } = yield electron_1.dialog.showSaveDialog({
         title: 'Save PinOneConfig File',
@@ -681,6 +753,8 @@ function executeAvrdude(avrdudeExePath, args, mainWindow, timeout = 10000) {
 //   • keyboard  usagePage=0x01 usage=0x06
 //   • gamepad   usagePage=0x01 usage=0x05  ← Feature Report 3 lives here
 const listBleOutputDevices = () => __awaiter(void 0, void 0, void 0, function* () {
+    if (boardFactory_1.BoardFactory.getSimulationMode())
+        return []; // leave a real paired board alone
     const all = HID.devices().filter(d => d.vendorId === BLE_VENDOR_ID && d.productId === BLE_PRODUCT_ID);
     console.log('[BLE] All PinOne BLE HID interfaces:', JSON.stringify(all, null, 2));
     return all;
@@ -758,6 +832,8 @@ function writeHidOutputReport(reportBytes) {
 // PinOne BLE via BLE HID Feature Report 3.
 // Report layout: [reportId=3, 0xFF, outputId, value, 0, 0, 0, 0, 0]
 const sendBleOutputReport = (outputId, value) => __awaiter(void 0, void 0, void 0, function* () {
+    if (boardFactory_1.BoardFactory.getSimulationMode())
+        return { success: false, error: 'Not available in simulation mode.' };
     console.log(`[BLE] Sending single output ${outputId} = ${value}`);
     const result = yield writeHidOutputReport([BLE_OUTPUT_REPORT_ID, 0xFF, outputId & 0xFF, value & 0xFF, 0, 0, 0, 0, 0]);
     if (result.success) {

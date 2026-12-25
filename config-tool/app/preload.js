@@ -24,7 +24,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   backupConfiguration: (configurationString) => ipcRenderer.invoke('backup-configuration', configurationString),
   restoreConfiguration: () => ipcRenderer.invoke('restore-configuration'),
   uploadBootloader: (port, resetButton) => ipcRenderer.invoke('upload-bootloader', port, resetButton),
-  setSimulationMode: (enabled) => ipcRenderer.invoke('set-simulation-mode', enabled),
+  setSimulationMode: (enabled, version) => ipcRenderer.invoke('set-simulation-mode', enabled, version),
   getSimulationMode: () => ipcRenderer.invoke('get-simulation-mode'),
   saveAdditionalConfig: (inputNames, outputNames, steamMappings, deviceName) => ipcRenderer.invoke('save-additional-config', inputNames, outputNames, steamMappings, deviceName),
   loadAdditionalConfig: () => ipcRenderer.invoke('load-additional-config'),
@@ -36,4 +36,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendBleOutputBankReport: (bankIndex, values) => ipcRenderer.invoke('send-ble-output-bank-report', bankIndex, values),
   resetBoard: (port) => ipcRenderer.invoke('reset-board', port),
   resetUsbDevices: () => ipcRenderer.invoke('reset-usb-devices'),
+  saveLedLayout: (layout) => ipcRenderer.invoke('save-led-layout', layout),
+  loadLedLayout: () => ipcRenderer.invoke('load-led-layout'),
+  sendLedFrames: (frames) => ipcRenderer.invoke('send-led-frames', frames),
+  openCabinetXml: () => ipcRenderer.invoke('open-cabinet-xml'),
+  saveCabinetXml: (content, filePath) => ipcRenderer.invoke('save-cabinet-xml', content, filePath),
 });

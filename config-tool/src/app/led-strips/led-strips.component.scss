@@ -1,0 +1,86 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  flex: 1 1 400px;
+
+  mat-form-field {
+    width: 200px;
+
+    &.number { width: 130px; }
+    &.wide { width: 330px; }
+  }
+}
+
+.toy-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.preview {
+  max-width: 100%;
+  background: #111;
+  padding: 8px;
+  border-radius: 4px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+}
+
+.hint {
+  min-height: 1.4em;
+  margin-top: 0;
+}
+
+.steps {
+  line-height: 1.6;
+
+  .port {
+    display: inline-block;
+    margin-right: 12px;
+    font-weight: 500;
+  }
+}
+
+.notice,
+.problem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  margin-top: 12px;
+  border-radius: 4px;
+
+  mat-icon { flex: none; }
+}
+
+.notice {
+  background-color: #e3f2fd;
+  border: 1px solid #90caf9;
+  color: #0d47a1;
+}
+
+.problem {
+  background-color: #f8d7da;
+  border: 1px solid #dc3545;
+  color: #721c24;
+
+  mat-icon { color: #dc3545; }
+}
