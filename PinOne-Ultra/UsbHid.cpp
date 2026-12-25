@@ -4,6 +4,7 @@
 #include "GamepadDescriptor.h"
 #include "Globals.h"
 #include "esp32-hal-tinyusb.h"
+#include <new>
 #include <string.h>
 
 // HID Report Descriptor for Boot Keyboard (identical to V1)
@@ -78,7 +79,16 @@ static uint16_t s_reportDescriptorLen = 0;
 
 static USBHID HID;
 USBCDC ComSerial;
-ConfigHidChannel HidConfig(63, true);
+
+// The constructor adds the channel's collection to the report descriptor, so it is
+// created in usbHidSetup(), where the order can be chosen, and not as a plain global.
+alignas(ConfigHidChannel) static uint8_t s_hidConfigStorage[sizeof(ConfigHidChannel)];
+ConfigHidChannel& HidConfig = *reinterpret_cast<ConfigHidChannel*>(s_hidConfigStorage);
+
+static void createHidConfig() {
+    new (s_hidConfigStorage) ConfigHidChannel(63, true);
+}
+
 HidPrintBuffer ConfigOut;
 
 // =====================================================================
@@ -414,7 +424,19 @@ SingleConsumerClass SingleConsumer;
 void usbHidSetup(bool xinput) {
     s_xinputMode = xinput;
     buildReportDescriptor();
-    HID.addDevice(&Gamepad1, xinput ? XINPUT_MODE_DESCRIPTOR_LEN : s_reportDescriptorLen);
+    // Collections go in the report descriptor in the order they are added. The joystick
+    // has to be first: macOS takes the device's primary usage from the first collection,
+    // and SDL (so VPX) ignores a device whose primary usage isn't a joystick or gamepad.
+    // See https://github.com/philipellisis/PinOne/issues/14
+    // XInput mode has no joystick collection, so it keeps the order it always had:
+    // Windows ties its drivers to a collection's position.
+    if (xinput) {
+        createHidConfig();
+        HID.addDevice(&Gamepad1, XINPUT_MODE_DESCRIPTOR_LEN);
+    } else {
+        HID.addDevice(&Gamepad1, s_reportDescriptorLen);
+        createHidConfig();
+    }
     USB.VID(0x39F5);  // Cleveland Software Design's assigned USB-IF vendor ID
     if (xinput) {
         XInputPad.setup();

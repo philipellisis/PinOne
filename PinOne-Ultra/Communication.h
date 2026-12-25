@@ -37,6 +37,7 @@ class Communication {
     void updateOutputsFromPacket(uint8_t* packet);
     uint8_t admin = 0;
     void sendAdmin();
+    bool handleNightMode(const uint8_t* packet);
     bool shouldDelay();
     void handleDelayedAdmin(uint8_t adminType);
 

@@ -143,7 +143,8 @@ If it's really stuck, delete the matching
 Windows also caches DirectInput calibration/layout per VID+PID, so the PID
 (`PINONE_USB_PID` in [UsbHid.h](UsbHid.h)) is bumped when the HID report descriptor
 changes, and Windows builds a fresh cache rather than reusing a stale one. It is `0x920A`
-from 4.0.0, where Rz went from 8 to 16 bits and the nudge axes got units; it was `0x9208`
+from 4.0.0, where Rz went from 8 to 16 bits, the nudge axes got units and the joystick
+became the first collection (macOS needs that, see `usbHidSetup()`); it was `0x9208`
 before. XInput mode uses `0x9209`, and Bluetooth still uses `0x9208`.
 
 When bumping it:
@@ -183,6 +184,24 @@ measures it and reports it on Rz:
   so the host can't miss it.
 - In VPX 10.8.1+: Plunger Settings, choose Rz as the plunger's **Velocity sensor**, with
   **Sensor unit** "12.5 p.u/s [Pinscape plunger velocity]".
+
+## Setting Night Mode from the PC
+
+A script can switch night mode with a 9-byte packet: `[0, 250, 16, n, 0, 0, 0, 0, 0]`, where
+`n` is 1 for on and 0 for off (other values are ignored). It sets the state rather than
+toggling it, so it is safe to send at every login.
+
+- **HID**: output report 6 on the vendor collection (usage page `0xFF00`), padded with zeros
+  to 63 bytes after the report ID.
+- **USB serial**: the 9 bytes as they are. Needs the legacy serial DOF setting, which is on
+  by default.
+
+There is no reply. To read the state back, send `[0, 250, 2, 0, 0, 0, 0, 0, 0]` over HID: the
+board streams `O,<63 outputs>,<night mode>` lines until it gets `[0, 250, 255, 0, 0, 0, 0, 0, 0]`,
+which also turns all outputs off. Reading the state pauses the light show.
+
+Night mode isn't saved: it is off after a restart. The night mode button keeps working, and
+whichever acted last wins. Outputs that are already on stay on until they are next set.
 
 ## External Hardware
 

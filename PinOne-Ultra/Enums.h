@@ -17,6 +17,7 @@ enum admin_type {
     SET_BLE_MAP = 13,
     CLEAR_BLE_BONDS = 14,
     WIFI_STATUS = 15,
+    SET_NIGHT_MODE = 16, // next byte: 0 = off, 1 = on
 };
 
   // 1 means an output has been received and waiting to reset timer

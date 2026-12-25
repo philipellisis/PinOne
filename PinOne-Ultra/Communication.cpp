@@ -59,7 +59,9 @@ void Communication::communicate() {
     // wait until we have filled 9 slots of data, then do what needs to be done
     if (dataLocation == 8) {
       uint8_t kind = incomingData[1];
-      if (kind == adminNumber) {
+      if (handleNightMode(incomingData)) {
+        // done, nothing for sendAdmin() to do
+      } else if (kind == adminNumber) {
         config.lightShowState = LS_DISABLED;
         admin = incomingData[2];
       } else if (kind == connectionNumber) {
@@ -107,7 +109,9 @@ void Communication::communicateLegacySerial() {
       continue;
     }
     if (legacyDataLocation == 8) {
-      if (legacyIncomingData[1] == connectionNumber) {
+      if (handleNightMode(legacyIncomingData)) {
+        // the only admin command taken over serial
+      } else if (legacyIncomingData[1] == connectionNumber) {
         ComSerial.print(connectedString);
       } else if (legacyIncomingData[1] >= bankOffset && legacyIncomingData[1] < bankOffset + 9) {
         // matches the HID path's light-show suppression on real DOF activity
@@ -122,6 +126,17 @@ void Communication::communicateLegacySerial() {
       legacyDataLocation++;
     }
   }
+}
+
+// Sets night mode from a [0, 250, SET_NIGHT_MODE, 0 or 1] packet. Returns false for any
+// other packet. Kept apart from the other admin commands, which stop the light show and
+// whatever the board is streaming: a script on the PC can send this at any time.
+bool Communication::handleNightMode(const uint8_t* packet) {
+  if (packet[1] != adminNumber || packet[2] != SET_NIGHT_MODE) return false;
+  if (packet[3] <= 1) {
+    config.nightMode = packet[3] == 1;
+  }
+  return true;
 }
 
 void Communication::sendAdmin() {
